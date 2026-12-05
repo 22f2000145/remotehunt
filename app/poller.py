@@ -178,24 +178,37 @@ def daily_checkin(cfg, matchers, default_hook):
     with db.conn() as c:
         new_24h = c.execute("SELECT COUNT(*) AS n FROM jobs WHERE first_seen >= ?", (since,)).fetchone()["n"]
     recent = db.jobs_since(since)
-    lines = [f"*RemoteHunt daily check-in* · {ist.strftime('%d %b, %I:%M %p')} IST",
-             f"Running fine. {new_24h} new jobs checked in the last 24h."]
+    widgets = [{"decoratedText": {"topLabel": "Last 24 hours", "startIcon": {"knownIcon": "CLOCK"},
+                                  "text": f"<b>{new_24h}</b> new jobs checked"}}]
     for p, m in matchers:
         if not p["notify"]:
             continue
         hits = [j for j in recent if Matcher(dict(p["filters"], max_age_hours=24)).match(j)]
-        lines.append(f"• _{p['name']}_: {len(hits)} match{'es' if len(hits) != 1 else ''} in 24h")
-        for j in sorted(hits, key=lambda j: -(j["score"] or 0))[:3]:
-            lines.append(f"   – <{j['apply_url']}|{j['title']}> at {j['company'] or '?'} (score {j['score'] or 0})")
-    url = default_hook.strip()
-    if not url:
-        return
-    from .notify import send_gchat
-    try:
-        send_gchat(url, "\n".join(lines))
+        top = sorted(hits, key=lambda j: -(j["score"] or 0))[:3]
+        widgets.append({"decoratedText": {
+            "topLabel": p["name"], "startIcon": {"knownIcon": "STAR"}, "wrapText": True,
+            "text": f"<b>{len(hits)}</b> match{'es' if len(hits) != 1 else ''} in 24h",
+            "bottomLabel": " · ".join(f"{j['title']} ({j['score'] or 0})" for j in top)[:300]}})
+        if top:
+            widgets.append({"buttonList": {"buttons": [
+                {"text": (j["title"][:28] + "…") if len(j["title"]) > 29 else j["title"],
+                 "onClick": {"openLink": {"url": j["apply_url"]}}} for j in top]}})
+    card = {"cardId": "checkin", "card": {
+        "header": {"title": "RemoteHunt daily check-in",
+                   "subtitle": f"{ist.strftime('%d %b, %I:%M %p')} IST · running fine",
+                   "imageUrl": "https://www.gstatic.com/images/icons/material/system/2x/check_circle_black_48dp.png",
+                   "imageType": "CIRCLE"},
+        "sections": [{"widgets": widgets}]}}
+    from .notify import send_gchat, webhook_list
+    sent = False
+    for url in webhook_list(default_hook):
+        try:
+            send_gchat(url, cards=[card])
+            sent = True
+        except Exception as e:
+            log.warning("daily check-in failed: %s", e)
+    if sent:
         db.set_meta("checkin_day", today)
-    except Exception as e:
-        log.warning("daily check-in failed: %s", e)
 
 
 def loop(stop_event=None):

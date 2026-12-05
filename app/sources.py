@@ -32,7 +32,7 @@ def get_json(url, timeout=30):
 def _job(**kw):
     base = dict(location="", loc_tags=None, remote=True, url="", apply_url="", posted_at=None,
                 description="", salary_min=None, salary_max=None, salary_text="", job_type="",
-                tags=[], detail_url=None)
+                tags=[], detail_url=None, logo="")
     base.update(kw)
     if base["loc_tags"] is None:
         base["loc_tags"] = tag_location(base["location"])
@@ -79,7 +79,7 @@ def remoteok():
             posted_at=iso(parse_dt(j.get("epoch") or j.get("date"))),
             description=strip_html(j.get("description")),
             salary_min=j.get("salary_min") or None, salary_max=j.get("salary_max") or None,
-            tags=j.get("tags") or []))
+            tags=j.get("tags") or [], logo=j.get("company_logo") or j.get("logo") or ""))
     return out
 
 
@@ -116,7 +116,8 @@ def jobicy():
             description=strip_html(j.get("jobDescription")),
             salary_min=j.get("salaryMin") if usd else None,
             salary_max=j.get("salaryMax") if usd else None, salary_text=sal.strip(),
-            job_type=", ".join(j.get("jobType") or []), tags=j.get("jobIndustry") or []))
+            job_type=", ".join(j.get("jobType") or []), tags=j.get("jobIndustry") or [],
+            logo=j.get("companyLogo") or ""))
     return out
 
 
@@ -144,7 +145,8 @@ def himalayas(max_age_hours=12, max_pages=8):
                 salary_min=j.get("minSalary") if j.get("currency") == "USD" else None,
                 salary_max=j.get("maxSalary") if j.get("currency") == "USD" else None,
                 job_type=j.get("employmentType") or "",
-                tags=(j.get("categories") or []) + (j.get("seniority") or [])))
+                tags=(j.get("categories") or []) + (j.get("seniority") or []),
+                logo=j.get("companyLogo") or ""))
         if not jobs or age_hours(out[-1]["posted_at"]) > max_age_hours:
             break
     return out
@@ -170,7 +172,8 @@ def himalayas_search(queries, country="IN"):
                 salary_min=j.get("minSalary") if j.get("currency") == "USD" else None,
                 salary_max=j.get("maxSalary") if j.get("currency") == "USD" else None,
                 job_type=j.get("employmentType") or "",
-                tags=(j.get("categories") or []) + (j.get("seniority") or [])))
+                tags=(j.get("categories") or []) + (j.get("seniority") or []),
+                logo=j.get("companyLogo") or ""))
     return out
 
 

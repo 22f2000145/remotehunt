@@ -27,11 +27,25 @@ def main():
         out, pages, size = render(sys.argv[2] if len(sys.argv) > 2 else None)
         print(f"{out}  ({pages} page{'s' if pages != 1 else ''}, {size}pt)")
     elif cmd == "test-chat":
-        from app.notify import send_gchat
-        url = os.environ.get("GCHAT_WEBHOOK_URL")
-        if not url:
+        # sends a sample alert (real cards, top 3 recent matches) to every webhook
+        from datetime import timedelta
+        from app.filters import Matcher
+        from app.notify import send_gchat, send_job_cards, webhook_list
+        from app.poller import dashboard_url
+        from app.textutil import iso, utcnow
+        urls = webhook_list(os.environ.get("GCHAT_WEBHOOK_URL"))
+        if not urls:
             sys.exit("Set GCHAT_WEBHOOK_URL in .env first")
-        print("status", send_gchat(url, "RemoteHunt is connected. Job alerts will arrive here."))
+        p = db.presets()[0]
+        m = Matcher(dict(p["filters"], max_age_hours=72))
+        sample = sorted([j for j in db.jobs_since(iso(utcnow() - timedelta(hours=72))) if m.match(j)],
+                        key=lambda j: -(j["score"] or 0))[:3]
+        for i, url in enumerate(urls, 1):
+            if sample:
+                st = send_job_cards(url, "Sample · " + p["name"], sample, dashboard_url(cfg))
+            else:
+                st = send_gchat(url, "RemoteHunt is connected. Job alerts will arrive here.")
+            print(f"space {i}: status {st}")
     elif cmd == "run":
         import uvicorn
         from app.web import app

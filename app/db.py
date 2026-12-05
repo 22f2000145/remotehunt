@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   description TEXT, salary_min REAL, salary_max REAL, salary_text TEXT,
   job_type TEXT, tags TEXT,
   score INTEGER, score_reasons TEXT, llm_scored INTEGER DEFAULT 0,
-  status TEXT DEFAULT 'new', note TEXT DEFAULT ''
+  status TEXT DEFAULT 'new', note TEXT DEFAULT '', logo TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS jobs_posted ON jobs(posted_at);
 CREATE TABLE IF NOT EXISTS presets (
@@ -119,6 +119,15 @@ def init(default_preset=None):
         for stmt in SCHEMA.format(serial=serial).split(";"):
             if stmt.strip():
                 c.execute(stmt)
+        # upgrade databases created before a column existed
+        cols = {"logo": "TEXT DEFAULT ''"}
+        for col, typ in cols.items():
+            try:
+                c.execute(f"SELECT {col} FROM jobs LIMIT 1")
+            except Exception:
+                if c.pg:
+                    c.raw.rollback()
+                c.execute(f"ALTER TABLE jobs ADD COLUMN {col} {typ}")
         if default_preset:
             # config.yaml is the source of truth for the first (default) filter
             first = c.execute("SELECT id FROM presets ORDER BY id LIMIT 1").fetchone()
@@ -163,14 +172,14 @@ def insert_jobs(jobs, first_seen):
         c.executemany("""INSERT INTO jobs
           (id, source, company, title, location, loc_tags, remote, url, apply_url, posted_at,
            first_seen, description, salary_min, salary_max, salary_text, job_type, tags,
-           score, score_reasons, llm_scored)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING""",
+           score, score_reasons, llm_scored, logo)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING""",
           [(j["id"], j["source"], j["company"], j["title"], j["location"], ",".join(j["loc_tags"]),
             int(bool(j["remote"])), j["url"], j["apply_url"], j["posted_at"] or first_seen,
             first_seen, (j["description"] or "").replace("\x00", ""), j["salary_min"],
             j["salary_max"], j["salary_text"], j["job_type"],
             json.dumps([t for t in j["tags"] if t]), j.get("score"),
-            json.dumps(j.get("score_reasons") or {}), int(j.get("llm_scored", 0)))
+            json.dumps(j.get("score_reasons") or {}), int(j.get("llm_scored", 0)), j.get("logo") or "")
            for j in jobs])
 
 

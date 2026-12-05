@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 from . import db
 from .filters import DEFAULTS, LOCATION_TAGS, Matcher, normalize
-from .notify import format_alert, send_gchat
+from .notify import send_gchat, send_job_cards, webhook_list
 from .poller import dashboard_url, load_config, poll_once
 from .textutil import age_hours, ago, iso, utcnow
 
@@ -225,16 +225,21 @@ async def preset_test(request: Request):
     form = await request.form()
     cfg, _ = load_config()  # also loads .env
     p = db.get_preset(int(form["id"]))
-    url = (p.get("webhook_url") or os.environ.get("GCHAT_WEBHOOK_URL", "")).strip()
-    if not url:
+    urls = webhook_list(p.get("webhook_url") or os.environ.get("GCHAT_WEBHOOK_URL", ""))
+    if not urls:
         return RedirectResponse("/presets?msg=No+webhook+URL+for+this+filter+or+in+.env", 303)
     m = Matcher(dict(p["filters"], max_age_hours=72))
     sample = [j for j in db.jobs_since(iso(utcnow() - timedelta(hours=72))) if m.match(j)][:3]
-    text = ("Test from RemoteHunt. " + (format_alert(p["name"], sample, dashboard_url(cfg))
-                                       if sample else f"Filter “{p['name']}” is connected."))
-    try:
-        send_gchat(url, text)
-        msg = "Test message sent"
-    except Exception as e:
-        msg = f"Send failed: {e}"
+    ok = 0
+    errors = []
+    for url in urls:
+        try:
+            if sample:
+                send_job_cards(url, "Test · " + p["name"], sample, dashboard_url(cfg))
+            else:
+                send_gchat(url, f"Test from RemoteHunt: filter “{p['name']}” is connected.")
+            ok += 1
+        except Exception as e:
+            errors.append(str(e))
+    msg = f"Test sent to {ok} of {len(urls)} space(s)" + (f". Failed: {errors[0]}" if errors else "")
     return RedirectResponse(f"/presets?msg={quote(msg)}#p{p['id']}", 303)
