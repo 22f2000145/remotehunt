@@ -29,7 +29,7 @@ himalayas_search:
     machine learning, python, etl, power bi, sql, research analyst, data operations,
     operations analyst, mis, aws, cloud engineer, devops, backend developer, python developer,
     full stack, software engineer, flask, qa automation, automation engineer, ai trainer,
-    data annotation, intern]
+    data annotation, intern, internship, trainee, graduate, fresher, entry level, junior]
 
 # Company boards. Add a company by its board slug, e.g. boards.greenhouse.io/<slug>.
 # Boards that stop answering are logged and skipped.
@@ -74,7 +74,8 @@ default_preset:
       # QA & automation
       qa engineer, qa automation, test automation, automation engineer, sdet, playwright,
       # early career
-      intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer]
+      intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer,
+      fresher, apprentice, working student]
     title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
       vice president, architect, chief,
       # professions you can't apply for, even as "AI trainer"

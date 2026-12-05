@@ -128,18 +128,33 @@ def format_alert(preset_name, jobs, dashboard_url):
     return "\n".join(lines)
 
 
+GROUPS = [("india", "🇮🇳 *India*"),
+          ("other", "🌍 *Worldwide & other regions* (open to candidates in India)")]
+
+
+def _group(j):
+    return "india" if "india" in (j.get("loc_tags") or []) else "other"
+
+
 def send_job_cards(url, preset_name, jobs, dashboard_url):
+    """One message per group (India / worldwide & other), each a set of job cards."""
     dash = _usable_dashboard(dashboard_url)
-    shown = jobs[:MAX_CARDS]
-    more = f" (showing the top {len(shown)})" if len(jobs) > len(shown) else ""
-    intro = f"*{len(jobs)} new job{'s' if len(jobs) != 1 else ''}* for _{preset_name}_{more}"
-    try:
-        return send_gchat(url, intro, [job_card(j, i, dash) for i, j in enumerate(shown)])
-    except urllib.error.HTTPError as e:
-        if e.code != 400:
-            raise
-        log.warning("Chat rejected the cards (%s); sending plain text", e.read()[:300])
-        return send_gchat(url, format_alert(preset_name, jobs, dashboard_url))
+    status = None
+    for key, label in GROUPS:
+        grp = [j for j in jobs if _group(j) == key]
+        if not grp:
+            continue
+        shown = grp[:MAX_CARDS]
+        more = f" (top {len(shown)} shown)" if len(grp) > len(shown) else ""
+        intro = f"{label} · {len(grp)} new job{'s' if len(grp) != 1 else ''}{more}"
+        try:
+            status = send_gchat(url, intro, [job_card(j, i, dash) for i, j in enumerate(shown)])
+        except urllib.error.HTTPError as e:
+            if e.code != 400:
+                raise
+            log.warning("Chat rejected the cards (%s); sending plain text", e.read()[:300])
+            status = send_gchat(url, intro + "\n" + format_alert(preset_name, grp, dashboard_url))
+    return status
 
 
 def alert(preset, jobs, dashboard_url, default_webhook):
