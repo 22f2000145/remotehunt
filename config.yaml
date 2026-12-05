@@ -26,7 +26,10 @@ sources:
 himalayas_search:
   country: IN               # ISO country code you can be hired from
   queries: [data analyst, data scientist, data engineer, analytics, business analyst,
-    machine learning, python, etl, power bi, sql]
+    machine learning, python, etl, power bi, sql, research analyst, data operations,
+    operations analyst, mis, aws, cloud engineer, devops, backend developer, python developer,
+    full stack, software engineer, flask, qa automation, automation engineer, ai trainer,
+    data annotation, intern]
 
 # Company boards. Add a company by its board slug, e.g. boards.greenhouse.io/<slug>.
 # Boards that stop answering are logged and skipped.
@@ -43,22 +46,47 @@ companies:
     fireworks, perplexity, elevenlabs, runway, writer, harvey, sardine, alan, oyster,
     multiverse, pennylane]
 
-# Seeded once into the database as the first filter preset; edit it later in the dashboard.
+# The default filter. Synced into the database on every start, so edit it HERE
+# (dashboard edits to this one filter are overwritten; extra filters you create are kept).
 default_preset:
-  name: Atul - Data roles (India-eligible)
+  name: Atul - All matching roles (India-eligible)
   notify: true
   filters:
-    title_include: [data analyst, data scientist, analytics, business analyst, bi analyst,
-      bi developer, business intelligence, data engineer, etl, analytics engineer,
-      machine learning, ml engineer, python developer, data associate, reporting analyst,
-      insights analyst, product analyst, operations analyst, data intern, junior data]
+    title_include: [
+      # data & analytics
+      data analyst, data scientist, analytics, analyst, business analyst, bi analyst, bi developer,
+      business intelligence, data engineer, etl, analytics engineer, data associate,
+      reporting analyst, insights analyst, product analyst, operations analyst, data intern,
+      junior data, power bi, sql developer, data quality, data specialist,
+      # research & data operations
+      research analyst, research associate, market research, data operations, data ops,
+      operations associate, mis, mis executive, data management, data coordinator,
+      # machine learning & AI
+      machine learning, ml engineer, ai engineer, llm, nlp, ai trainer, data annotation,
+      annotator, prompt engineer, ai data, evaluation,
+      # AWS, cloud & devops
+      aws, cloud engineer, cloud developer, cloud support, devops, site reliability, sre,
+      platform engineer, infrastructure engineer,
+      # software development
+      python developer, python engineer, backend, back-end, back end, full stack, fullstack,
+      full-stack, software engineer, software developer, web developer, flask, django,
+      api developer, javascript developer, typescript, vue, frontend, front-end,
+      # QA & automation
+      qa engineer, qa automation, test automation, automation engineer, sdet, playwright,
+      # early career
+      intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer]
     title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
-      vice president, architect, chief]
+      vice president, architect, chief,
+      # professions you can't apply for, even as "AI trainer"
+      physician, doctor, nurse, pharmacist, dentist, therapist, lawyer,
+      attorney, legal, paralegal, accountant, cpa, tax, chef, driver, mechanic, electrician,
+      teacher, tutor, translator, interpreter, linguist, language specialist, native,
+      sales representative, sales development, account executive, recruiter, sourcer]
     text_exclude: [security clearance, us citizen, must reside in the us, green card]
     locations: [worldwide, india, apac, unknown]
     remote_only: true
     max_age_hours: 3
-    min_score: 40
+    min_score: 30
     sources: []
     job_types: []
     min_salary_usd: 0

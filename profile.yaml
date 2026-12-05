@@ -28,6 +28,58 @@ titles:
   data associate: 34
   analytics: 26
   data intern: 38
+  # research & data operations
+  research analyst: 32
+  research associate: 30
+  market research: 28
+  data operations: 32
+  data ops: 30
+  mis: 28
+  data quality: 30
+  data specialist: 30
+  data management: 26
+  operations associate: 24
+  sql developer: 30
+  power bi: 34
+  analyst: 22
+  # AI work
+  ai trainer: 26
+  data annotation: 26
+  annotator: 24
+  ai engineer: 22
+  llm: 22
+  nlp: 24
+  prompt engineer: 22
+  # AWS, cloud, devops
+  aws: 26
+  cloud: 22
+  devops: 20
+  # software development
+  python engineer: 26
+  backend: 26
+  back-end: 26
+  full stack: 24
+  fullstack: 24
+  full-stack: 24
+  software engineer: 22
+  software developer: 22
+  web developer: 22
+  flask: 28
+  api developer: 24
+  # QA & automation
+  qa automation: 24
+  test automation: 24
+  automation engineer: 24
+  qa engineer: 20
+  sdet: 20
+  playwright: 26
+  # early career (the highest-weight title that matches is the one counted)
+  intern: 30
+  internship: 30
+  graduate: 26
+  junior: 26
+  entry level: 26
+  trainee: 26
 
 # Skills and weights. Score counts how many weighted skills the job mentions.
 skills:
@@ -69,6 +121,15 @@ skills:
   jupyter: 1
   postgresql: 1
   postgres: 1
+  node.js: 1
+  vue: 1
+  html: 1
+  ci/cd: 1
+  cloud: 1
+  data entry: 1
+  research: 1
+  data operations: 1
+  annotation: 1
 
 summary: >
   Data Science student at IIT Madras with 4 remote analytics internships and ongoing

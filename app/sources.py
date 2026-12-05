@@ -6,6 +6,7 @@ Normalized job:
 """
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -35,6 +36,14 @@ def _job(**kw):
     base.update(kw)
     if base["loc_tags"] is None:
         base["loc_tags"] = tag_location(base["location"])
+    # A country in the title wins: "Junior Software Engineer (Mexico)" is not worldwide.
+    for part in re.split(r"[|()–]| - ", base.get("title") or "")[1:]:
+        if not 2 <= len(part.strip()) <= 40:
+            continue
+        t = tag_location(part)
+        if set(t) <= {"india", "apac", "emea", "americas", "worldwide"}:
+            base["loc_tags"] = t
+            break
     base["apply_url"] = base["apply_url"] or base["url"]
     base["title"] = (base["title"] or "").strip()
     base["company"] = (base["company"] or "").strip()

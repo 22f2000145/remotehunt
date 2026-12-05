@@ -119,10 +119,15 @@ def init(default_preset=None):
         for stmt in SCHEMA.format(serial=serial).split(";"):
             if stmt.strip():
                 c.execute(stmt)
-        if default_preset and not c.execute("SELECT 1 AS x FROM presets LIMIT 1").fetchone():
-            c.execute("INSERT INTO presets(name, filters, notify) VALUES (?,?,?)",
-                      (default_preset["name"], json.dumps(default_preset["filters"]),
-                       int(default_preset.get("notify", True))))
+        if default_preset:
+            # config.yaml is the source of truth for the first (default) filter
+            first = c.execute("SELECT id FROM presets ORDER BY id LIMIT 1").fetchone()
+            vals = (default_preset["name"], json.dumps(default_preset["filters"]),
+                    int(default_preset.get("notify", True)))
+            if first:
+                c.execute("UPDATE presets SET name=?, filters=?, notify=? WHERE id=?", (*vals, first["id"]))
+            else:
+                c.execute("INSERT INTO presets(name, filters, notify) VALUES (?,?,?)", vals)
 
 
 def row_to_job(r):
@@ -253,3 +258,15 @@ def prune(before_iso):
     with conn() as c:
         c.execute("DELETE FROM jobs WHERE posted_at < ? AND status IN ('new','skipped')", (before_iso,))
         c.execute("DELETE FROM notified WHERE job_id NOT IN (SELECT id FROM jobs)")
+
+
+def rescore_all(score_fn):
+    """Re-run keyword scoring on stored jobs (AI-scored jobs keep their AI score)."""
+    with conn() as c:
+        rows = c.execute("SELECT * FROM jobs WHERE llm_scored = 0").fetchall()
+        updates = []
+        for r in rows:
+            score, reasons = score_fn(row_to_job(r))
+            updates.append((score, json.dumps(reasons), r["id"]))
+        c.executemany("UPDATE jobs SET score=?, score_reasons=? WHERE id=?", updates)
+    return len(updates)

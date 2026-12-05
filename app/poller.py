@@ -63,6 +63,13 @@ def poll_once(cfg, profile):
 def _poll(cfg, profile):
     t0 = time.time()
     now = iso(utcnow())
+    # profile.yaml changed since last poll? re-score what's stored with the new weights
+    import hashlib, json as _json
+    ph = hashlib.sha256(_json.dumps(profile, sort_keys=True).encode()).hexdigest()[:16]
+    if db.get_meta("profile_hash") != ph:
+        n = db.rescore_all(KeywordScorer(profile).score)
+        db.set_meta("profile_hash", ph)
+        log.info("profile changed: re-scored %d stored jobs", n)
     jobs, report = fetch_all(cfg)
 
     # de-duplicate: same id, or same company+title already stored within a week
