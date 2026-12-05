@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}RemoteHunt{% endblock %}</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #667085; --line: #e4e7ec;
+    --accent: #2f5bea; --accent-soft: #eaf0ff;
+    --fresh: #0e7a3e; --fresh-bg: #e3f6ea; --warm: #a15c00; --warm-bg: #fff3dc;
+    --old: #667085; --old-bg: #f0f2f5; --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; align-items: center; gap: 18px; padding: 10px 20px; background: var(--card);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  header .brand { font-weight: 700; font-size: 16px; color: var(--ink); }
+  header nav a { margin-right: 14px; color: var(--muted); font-weight: 500; }
+  header nav a.on { color: var(--ink); }
+  header .poll { margin-left: auto; color: var(--muted); font-size: 12.5px; display: flex; gap: 10px; align-items: center; }
+  main { padding: 18px 20px; max-width: 1400px; margin: 0 auto; }
+  .btn { display: inline-block; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+         border-radius: 7px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #c5cad3; text-decoration: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 3px 8px; font-size: 12px; }
+  .btn.danger { color: var(--bad); }
+  form.inline { display: inline; margin: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .chip { display: inline-block; padding: 1px 7px; border-radius: 99px; background: var(--old-bg);
+          color: var(--muted); font-size: 11.5px; margin-right: 3px; }
+  .chip.good { background: var(--fresh-bg); color: var(--fresh); }
+  .age { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .age.fresh { background: var(--fresh-bg); color: var(--fresh); }
+  .age.warm { background: var(--warm-bg); color: var(--warm); }
+  .age.old { background: var(--old-bg); color: var(--old); }
+  .score { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 34px; text-align: center;
+           border-radius: 7px; padding: 3px 0; font-size: 13px; }
+  .s-hi { background: var(--fresh-bg); color: var(--fresh); }
+  .s-mid { background: var(--warm-bg); color: var(--warm); }
+  .s-lo { background: var(--old-bg); color: var(--old); }
+  .muted { color: var(--muted); }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 3px; }
+  input[type=text], input[type=number], input[type=url], select, textarea {
+    width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 38px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .checks label { display: inline-flex; gap: 4px; align-items: center; font-weight: 400; color: var(--ink);
+                  margin: 0; font-size: 13px; }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .flash { background: var(--accent-soft); border: 1px solid #c8d6ff; padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">RemoteHunt</span>
+  <nav>
+    <a href="/" class="{{ 'on' if request.url.path == '/' }}">Jobs</a>
+    {% if is_admin(request) %}<a href="/presets" class="{{ 'on' if request.url.path == '/presets' }}">Filters &amp; alerts</a>{% endif %}
+  </nav>
+  <div class="poll">
+    {% if last %}
+      <span title="{{ last.sources_ok }} sources OK{% if last.sources_failed %}, failed: {{ last.sources_failed|join(', ') }}{% endif %}">
+        Last check {{ ago(last.at) }} · {{ last.new }} new{% if last.sources_failed %} · <span style="color:var(--bad)">{{ last.sources_failed|length }} source(s) failed</span>{% endif %}
+      </span>
+      {% if next_poll %}{% set m = (-age_hours(next_poll) * 60)|round|int %}<span>· next in {{ m if m > 0 else 0 }}m</span>{% endif %}
+    {% else %}<span>Not checked yet</span>{% endif %}
+    {% if is_admin(request) %}<form class="inline" method="post" action="/poll" onsubmit="this.querySelector('button').textContent='Checking…'"><button class="btn small">Check now</button></form>{% endif %}
+    {% if login_enabled() %}{% if is_admin(request) %}<a href="/logout" class="muted">Log out</a>{% else %}<a href="/login" class="btn small">Admin login</a>{% endif %}{% endif %}
+  </div>
+</header>
+<main>{% block body %}{% endblock %}</main>
+<script>
+  // Refresh the list every 2 minutes, but never while you're typing or just interacted.
+  let lastInput = Date.now();
+  ["keydown", "mousedown", "scroll", "input"].forEach(e => addEventListener(e, () => lastInput = Date.now(), {passive: true}));
+  {% block autorefresh %}{% endblock %}
+</script>
+</body>
+</html>

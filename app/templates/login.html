@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Admin login · RemoteHunt{% endblock %}
+{% block body %}
+<form class="card" method="post" action="/login" style="max-width:360px; margin:60px auto; padding:22px">
+  <h2 style="margin:0 0 4px; font-size:18px">Admin login</h2>
+  <p class="muted" style="margin:0 0 6px">Needed to mark jobs, edit filters and alerts, or run a check. Anyone can browse jobs without logging in.</p>
+  {% if error %}<div class="flash" style="background:#fdecea; border-color:#f5c2bd">Wrong password.</div>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label>Password</label>
+  <input type="password" name="password" autofocus required autocomplete="current-password" style="width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px">
+  <div style="margin-top:14px"><button class="btn primary">Log in</button> <a href="/" class="btn">Back to jobs</a></div>
+</form>
+{% endblock %}

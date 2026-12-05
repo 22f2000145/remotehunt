@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_filters.html" import filter_fields %}
+{% block title %}Filters & alerts · RemoteHunt{% endblock %}
+{% block body %}
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+  .preset { padding: 16px; }
+  .preset h3 { margin: 0; font-size: 15px; }
+  .preset.new { border: 2px dashed #c8d6ff; }
+</style>
+{% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+<p class="muted" style="max-width:760px; margin-top:0">
+  Each saved filter is its own job feed. Turn on <b>alerts</b> and RemoteHunt posts to Google Chat
+  within one check (every few minutes) of a matching job appearing. Give a filter its own webhook
+  to send it to a different Chat space, for example a friend's filter to their own space. Without one,
+  alerts go to <code>GCHAT_WEBHOOK_URL</code> from <code>.env</code>.
+</p>
+
+<div class="grid">
+  {% for p in presets %}
+    <form class="card preset" method="post" action="/presets/save" id="p{{ p.id }}">
+      <input type="hidden" name="id" value="{{ p.id }}">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+        <h3>{{ p.name }}</h3>
+        <a class="btn small" href="/?preset={{ p.id }}">View jobs →</a>
+      </div>
+      <label>Name</label><input type="text" name="name" value="{{ p.name }}">
+      <label>Google Chat webhook <span class="muted" style="font-weight:400">(optional)</span></label>
+      <input type="url" name="webhook_url" value="{{ p.webhook_url }}" placeholder="https://chat.googleapis.com/v1/spaces/…">
+      <div class="checks" style="margin-top:8px"><label><input type="checkbox" name="notify" {{ 'checked' if p.notify }}> Send alerts for new matches</label></div>
+      {{ filter_fields(p.filters, sources, age_choices) }}
+      <div style="display:flex; gap:6px; margin-top:14px">
+        <button class="btn primary">Save</button>
+        <button class="btn" formaction="/presets/test">Send test alert</button>
+        <button class="btn danger" formaction="/presets/delete" style="margin-left:auto" onclick="return confirm('Delete this filter?')">Delete</button>
+      </div>
+    </form>
+  {% endfor %}
+
+  <form class="card preset new" method="post" action="/presets/save" id="new">
+    <h3>New filter</h3>
+    <label>Name</label><input type="text" name="name" placeholder="e.g. Rahul – Frontend, worldwide" required>
+    <label>Google Chat webhook <span class="muted" style="font-weight:400">(optional)</span></label>
+    <input type="url" name="webhook_url" placeholder="https://chat.googleapis.com/v1/spaces/…">
+    <div class="checks" style="margin-top:8px"><label><input type="checkbox" name="notify" checked> Send alerts for new matches</label></div>
+    {{ filter_fields(draft or blank, sources, age_choices) }}
+    <div style="margin-top:14px"><button class="btn primary">Create filter</button></div>
+  </form>
+</div>
+{% endblock %}

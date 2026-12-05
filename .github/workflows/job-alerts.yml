@@ -1,0 +1,51 @@
+name: Job alerts
+
+on:
+  schedule:
+    # GitHub may start scheduled runs 5-30 min late under load.
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}   # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: job-alerts       # never two checks at once (they share the database)
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install --quiet pyyaml
+
+      # The SQLite database (jobs seen, alerts already sent) lives in the Actions cache
+      # between runs. Each run restores the newest copy and saves a new one.
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: jobs-db-${{ github.run_id }}
+          restore-keys: jobs-db-
+
+      - name: Check job sources and send alerts
+        env:
+          GCHAT_WEBHOOK_URL: ${{ secrets.GCHAT_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DASHBOARD_URL: none     # no public dashboard: alerts carry the apply link only
+        run: python run.py once
+
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: jobs-db-${{ github.run_id }}-${{ github.run_attempt }}

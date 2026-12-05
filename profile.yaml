@@ -1,0 +1,78 @@
+# Master profile, built from Atul_Pandey_Resume_Dec2026_v2.pdf.
+# Used now for scoring; step 2 uses it to write tailored resumes.
+# Only put things here that are true: the tailor rewords them, it never invents.
+
+name: Atul Pandey
+headline: Data Analyst | Python · SQL · ETL Pipelines · Machine Learning
+location: India (IST, UTC+5:30)
+experience_years: 1.5      # 4 remote analytics internships + freelance
+education: B.S. Data Science & Applications, IIT Madras (2022-2027); B.Sc. Chemistry (2021-2024)
+
+# Target job titles and how much each is worth (0-40) in the keyword score.
+titles:
+  data analyst: 40
+  product analyst: 34
+  reporting analyst: 34
+  bi analyst: 34
+  business intelligence: 32
+  insights analyst: 32
+  analytics engineer: 30
+  data scientist: 32
+  business analyst: 28
+  operations analyst: 26
+  data engineer: 28
+  etl: 30
+  machine learning: 24
+  ml engineer: 22
+  python developer: 24
+  data associate: 34
+  analytics: 26
+  data intern: 38
+
+# Skills and weights. Score counts how many weighted skills the job mentions.
+skills:
+  python: 3
+  sql: 3
+  pandas: 2
+  numpy: 1
+  excel: 2
+  power bi: 2
+  dashboard: 2
+  etl: 2
+  data cleaning: 2
+  data validation: 1
+  web scraping: 2
+  eda: 1
+  exploratory: 1
+  reporting: 1
+  statistics: 1
+  machine learning: 2
+  scikit-learn: 2
+  lightgbm: 1
+  feature engineering: 1
+  nlp: 1
+  classification: 1
+  forecasting: 1
+  predictive: 1
+  llm: 1
+  flask: 1
+  rest api: 1
+  sqlalchemy: 1
+  celery: 1
+  redis: 1
+  javascript: 1
+  typescript: 1
+  git: 1
+  github actions: 1
+  playwright: 1
+  aws: 1
+  jupyter: 1
+  postgresql: 1
+  postgres: 1
+
+summary: >
+  Data Science student at IIT Madras with 4 remote analytics internships and ongoing
+  freelance work. Builds ETL pipelines, cleans and validates multi-source data, and
+  develops predictive models (0.835 Macro F1 on ~198K rows). Automated data workflows,
+  cutting manual processing by 40%. Built VoiceShop (voice-first billing app, 389 tests, CI)
+  and Photo Se Dukaan (Gemini Vision app on Vercel). 3 Power BI dashboards for freelance clients.

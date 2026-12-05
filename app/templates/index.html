@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_filters.html" import filter_fields %}
+{% block title %}{{ total }} jobs · RemoteHunt{% endblock %}
+{% block body %}
+<style>
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  aside.card { padding: 14px; position: sticky; top: 62px; max-height: calc(100vh - 80px); overflow: auto; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar .tabs a { padding: 5px 10px; border-radius: 7px; color: var(--muted); font-weight: 500; }
+  .toolbar .tabs a.on { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .toolbar input[type=text] { width: 220px; }
+  .toolbar select { width: auto; }
+  .job { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; padding: 12px 14px; align-items: start; }
+  .job + .job { border-top: 1px solid var(--line); }
+  .job h3 { margin: 0 0 2px; font-size: 14.5px; }
+  .job .meta { color: var(--muted); font-size: 12.5px; }
+  .job .why { font-size: 12.5px; margin-top: 4px; }
+  .job .acts { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 260px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+
+<div class="layout">
+  <aside class="card">
+    <form method="get" action="/" id="filters">
+      <input type="hidden" name="applied" value="1">
+      <input type="hidden" name="status" value="{{ status }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="q" value="{{ search }}">
+      <input type="hidden" name="hours" value="{{ hours|int }}">
+      <label style="margin-top:0">Saved filter</label>
+      <select onchange="location='/?preset='+this.value+'&hours={{ hours|int }}'">
+        {% for p in presets %}<option value="{{ p.id }}" {{ 'selected' if preset and p.id == preset.id }}>{{ p.name }}</option>{% endfor %}
+      </select>
+      {% if request.query_params.get('applied') %}<div class="hint">Changed below; not saved yet.</div>{% endif %}
+      {% if preset and preset.notify %}<div class="hint">Chat alerts on for jobs under {{ preset.filters.max_age_hours|round(1)|replace('.0','') }}h old.</div>{% endif %}
+      {{ filter_fields(f, sources, age_choices, compact=True) }}
+      <div style="display:flex; gap:6px; margin-top:14px; flex-wrap:wrap">
+        <button class="btn primary">Show jobs</button>
+        {% if is_admin(request) %}<a class="btn" href="{{ '/presets?' ~ current ~ '#new' if request.query_params.get('applied') else '/presets?from=' ~ (preset.id if preset else '') ~ '#new' }}">Save as new filter…</a>{% endif %}
+        <a class="btn" href="/?preset={{ preset.id if preset else '' }}">Reset</a>
+      </div>
+    </form>
+  </aside>
+
+  <section>
+    <div class="toolbar">
+      <div class="tabs">
+        {% set qh = request.query_params.multi_items()|rejectattr(0, 'equalto', 'hours')|list %}
+        {% for h, lab in hour_tabs %}
+          <a class="{{ 'on' if hours == h }}" href="/?{{ (qh + [('hours', h)])|urlencode }}">{{ lab }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="tabs">
+        {% if is_admin(request) %}{% for s in statuses %}
+          {% set qs = request.query_params.multi_items()|rejectattr(0, 'equalto', 'status')|list %}
+          <a class="{{ 'on' if s == status }}" href="/?{{ (qs + [('status', s)])|urlencode }}">{{ s|capitalize }} <span class="muted">{{ counts.get(s, 0) }}</span></a>
+        {% endfor %}
+      {% endif %}</div>
+      <form method="get" action="/" style="display:flex; gap:6px; margin-left:auto">
+        {% for k, v in request.query_params.multi_items() if k not in ('q', 'sort') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="text" name="q" value="{{ search }}" placeholder="Search title, company, text">
+        <select name="sort" onchange="this.form.submit()">
+          <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest first</option>
+          <option value="score" {{ 'selected' if sort == 'score' }}>Best fit first</option>
+        </select>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="padding:10px 14px; border-bottom:1px solid var(--line)" class="muted">
+        <b style="color:var(--ink)">{{ total }}</b> job{{ 's' if total != 1 }} match{{ 'es' if total == 1 }}{% if total > jobs|length %} (showing {{ jobs|length }}){% endif %}
+      </div>
+      {% for j in jobs %}
+        {% set h = age_hours(j.posted_at) %}
+        {% set sc = j.score or 0 %}
+        <div class="job">
+          <div class="score {{ 's-hi' if sc >= 65 else ('s-mid' if sc >= 45 else 's-lo') }}" title="{{ 'AI score' if j.llm_scored else 'Keyword score' }}">{{ sc }}{% if j.llm_scored %}<div style="font-size:9px;font-weight:600">AI</div>{% endif %}</div>
+          <div>
+            <h3><a href="/job?id={{ quote(j.id, safe='') }}">{{ j.title }}</a></h3>
+            <div class="meta">
+              <b style="color:var(--ink);font-weight:600">{{ j.company or '?' }}</b> ·
+              <span class="age {{ 'fresh' if h <= 3 else ('warm' if h <= 24 else 'old') }}">{{ ago(j.posted_at) }}</span>
+              · {{ j.location[:60] or 'Remote' }}
+              {% for t in j.loc_tags %}<span class="chip {{ 'good' if t in ('worldwide','india') }}">{{ t }}</span>{% endfor %}
+              · {{ j.source }}{% if j.salary_text %} · {{ j.salary_text }}{% elif j.salary_max %} · ${{ '{:,.0f}'.format(j.salary_min or 0) }}–{{ '{:,.0f}'.format(j.salary_max) }}{% endif %}
+            </div>
+            <div class="why muted">
+              {% if j.score_reasons.llm %}{{ j.score_reasons.llm.summary }}
+              {% else %}{% if j.score_reasons.skills %}Mentions: {{ j.score_reasons.skills[:8]|join(', ') }}{% endif %}
+                {% if j.score_reasons.penalties %} · <span style="color:var(--bad)">{{ j.score_reasons.penalties|join(', ') }}</span>{% endif %}{% endif %}
+            </div>
+          </div>
+          <div class="acts">
+            <a class="btn small primary" href="{{ j.apply_url }}" target="_blank" rel="noopener">Apply page ↗</a>
+            {% if is_admin(request) %}{% for s, lab in [('shortlisted','Shortlist'), ('applied','Applied'), ('skipped','Skip')] if j.status != s %}
+              <form class="inline" method="post" action="/status"><input type="hidden" name="id" value="{{ j.id }}"><button class="btn small" name="status" value="{{ s }}">{{ lab }}</button></form>
+            {% endfor %}
+            {% if j.status != 'new' %}<form class="inline" method="post" action="/status"><input type="hidden" name="id" value="{{ j.id }}"><button class="btn small" name="status" value="new" title="Move back to New">↺</button></form>{% endif %}{% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty">No jobs match these filters{% if status != 'all' %} in “{{ status }}”{% endif %}.<br>
+          {% set nxt = hour_tabs|selectattr(0, 'gt', hours)|first %}
+          {% if nxt %}<a class="btn" style="margin-top:10px" href="/?{{ (qh + [('hours', nxt[0])])|urlencode }}">Show {{ nxt[1]|lower }} instead</a>{% else %}Try a lower minimum score or tick more “Who can apply” boxes.{% endif %}</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block autorefresh %}
+  setInterval(() => { if (Date.now() - lastInput > 60000) location.reload(); }, 120000);
+{% endblock %}

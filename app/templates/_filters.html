@@ -1,0 +1,61 @@
+{# Filter fields, shared by the jobs page (compact) and the Filters & alerts page (full).
+   `f` is a normalized filter dict. #}
+{% macro filter_fields(f, sources, age_choices, compact=False) %}
+  {% if compact %}
+    {# the jobs page picks its time window with the buttons on top; keep the alert window as-is #}
+    <input type="hidden" name="max_age_hours" value="{{ f.max_age_hours }}">
+  {% else %}
+    <label>Alert me about jobs posted within</label>
+    <select name="max_age_hours">
+      {% for h, lab in age_choices %}<option value="{{ h }}" {{ 'selected' if f.max_age_hours == h }}>{{ lab }}</option>{% endfor %}
+      {% if f.max_age_hours not in age_choices|map('first')|list %}<option value="{{ f.max_age_hours }}" selected>{{ f.max_age_hours }} hours</option>{% endif %}
+    </select>
+    <div class="hint">Only affects Google Chat alerts. The Jobs page has its own time buttons.</div>
+  {% endif %}
+
+  <label{% if compact %} style="margin-top:12px"{% endif %}>Job titles to look for</label>
+  <textarea name="title_include" rows="{{ 4 if compact else 3 }}">{{ f.title_include|join(', ') }}</textarea>
+  <div class="hint">Comma separated. Empty = every title.</div>
+
+  <label>Who can apply</label>
+  <div class="checks">
+    {% for t, lab in [('india','India'), ('worldwide','Worldwide'), ('apac','Asia-Pacific'), ('unknown','Not stated'), ('emea','Europe/Africa'), ('americas','Americas'), ('other','Other countries')] %}
+      <label><input type="checkbox" name="locations" value="{{ t }}" {{ 'checked' if t in f.locations }}> {{ lab }}</label>
+    {% endfor %}
+  </div>
+
+  <label>Minimum fit score: <b style="color:var(--ink)" id="ms{{ 'c' if compact }}">{{ f.min_score }}</b></label>
+  <input type="range" name="min_score" min="0" max="90" step="5" value="{{ f.min_score }}" style="width:100%"
+         oninput="document.getElementById('ms{{ 'c' if compact }}').textContent=this.value">
+
+  <details style="margin-top:10px" {{ 'open' if not compact }}>
+    <summary style="cursor:pointer; font-weight:600; color:var(--accent); font-size:13px">More filters</summary>
+
+    <label>Hide titles containing</label>
+    <textarea name="title_exclude" rows="2">{{ f.title_exclude|join(', ') }}</textarea>
+
+    <label>Description must mention (any)</label>
+    <input type="text" name="text_include" value="{{ f.text_include|join(', ') }}" placeholder="e.g. python, sql">
+
+    <label>Hide if description mentions</label>
+    <textarea name="text_exclude" rows="2">{{ f.text_exclude|join(', ') }}</textarea>
+
+    <div class="checks" style="margin-top:10px">
+      <label><input type="checkbox" name="remote_only" {{ 'checked' if f.remote_only }}> Remote jobs only</label>
+    </div>
+
+    <label>Sources <span class="muted" style="font-weight:400">(none ticked = all)</span></label>
+    <div class="checks">
+      {% for s in sources %}<label><input type="checkbox" name="sources" value="{{ s }}" {{ 'checked' if s in f.sources }}> {{ s }}</label>{% endfor %}
+    </div>
+
+    <label>Job type contains</label>
+    <input type="text" name="job_types" value="{{ f.job_types|join(', ') }}" placeholder="full-time, contract, internship">
+
+    <label>Minimum salary (USD / year)</label>
+    <input type="number" name="min_salary_usd" min="0" step="1000" value="{{ f.min_salary_usd }}">
+
+    <label>Hide companies</label>
+    <input type="text" name="companies_exclude" value="{{ f.companies_exclude|join(', ') }}">
+  </details>
+{% endmacro %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ j.title }} · RemoteHunt{% endblock %}
+{% block body %}
+<style>
+  .wrap { display: grid; grid-template-columns: 1fr 340px; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .desc { padding: 18px 22px; white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+  .side { padding: 16px; position: sticky; top: 62px; }
+  .side h4 { margin: 14px 0 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .side ul { margin: 0; padding-left: 18px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+</style>
+<p><a href="javascript:history.back()">← Back</a></p>
+{% set h = age_hours(j.posted_at) %}
+<h1>{{ j.title }}</h1>
+<div class="muted" style="margin-bottom:14px">
+  <b style="color:var(--ink)">{{ j.company }}</b> · {{ j.location or 'Remote' }}
+  {% for t in j.loc_tags %}<span class="chip {{ 'good' if t in ('worldwide','india') }}">{{ t }}</span>{% endfor %}
+  · <span class="age {{ 'fresh' if h <= 3 else ('warm' if h <= 24 else 'old') }}">posted {{ ago(j.posted_at) }}</span>
+  · via {{ j.source }}{% if j.job_type %} · {{ j.job_type }}{% endif %}{% if j.salary_text %} · {{ j.salary_text }}{% endif %}
+</div>
+
+<div class="wrap">
+  <div class="card desc">{{ j.description or 'No description in the feed. Open the job page for details.' }}</div>
+  <div class="card side">
+    <div style="display:flex; gap:10px; align-items:center">
+      {% set sc = j.score or 0 %}
+      <div class="score {{ 's-hi' if sc >= 65 else ('s-mid' if sc >= 45 else 's-lo') }}" style="font-size:20px; padding:6px 10px">{{ sc }}</div>
+      <div class="muted">{{ 'AI fit score (' ~ j.score_reasons.llm.model ~ ')' if j.llm_scored else 'Keyword fit score' }}{% if is_admin(request) %}<br>Status: <b style="color:var(--ink)">{{ j.status }}</b>{% endif %}</div>
+    </div>
+    {% set llm = j.score_reasons.llm %}
+    {% if llm %}
+      <h4>Verdict</h4><div><b>{{ llm.verdict }}</b> — {{ llm.summary }}</div>
+      {% if llm.eligible_from_india is not none %}<div class="muted" style="margin-top:4px">Eligible from India: {{ 'yes' if llm.eligible_from_india else 'no' }}</div>{% endif %}
+      {% if llm.matches %}<h4>Your strengths here</h4><ul>{% for x in llm.matches %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if llm.gaps %}<h4>Gaps</h4><ul>{% for x in llm.gaps %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+    {% if j.score_reasons.skills %}<h4>Your skills it mentions</h4><div>{{ j.score_reasons.skills|join(', ') }}</div>{% endif %}
+    {% if j.score_reasons.penalties %}<h4>Watch out</h4><div style="color:var(--bad)">{{ j.score_reasons.penalties|join(', ') }}</div>{% endif %}
+
+    <h4>Tailored resume</h4>
+    <div class="muted">Coming in step 2: a resume for this job built from your master profile, plus draft answers to the application questions.</div>
+
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:16px">
+      <a class="btn primary" href="{{ j.apply_url }}" target="_blank" rel="noopener">Open apply page ↗</a>
+      {% if j.url != j.apply_url %}<a class="btn" href="{{ j.url }}" target="_blank" rel="noopener">Job post ↗</a>{% endif %}
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px">
+      {% if is_admin(request) %}{% for s, lab in [('shortlisted','Shortlist'), ('applied','Mark applied'), ('skipped','Skip'), ('new','Back to New')] if j.status != s %}
+        <form class="inline" method="post" action="/status"><input type="hidden" name="id" value="{{ j.id }}"><button class="btn" name="status" value="{{ s }}">{{ lab }}</button></form>
+      {% endfor %}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+# RemoteHunt configuration. Restart `python run.py` after editing.
+
+poll_minutes: 10            # how often every source is checked (local run.py)
+cloud_poll_minutes: 15      # Vercel schedule in vercel.json (Hobby plan minimum)
+dashboard_url: http://localhost:8000   # used for links inside Google Chat alerts
+keep_days: 14               # jobs older than this (and not shortlisted/applied) are deleted
+detail_window_hours: 24     # fetch full descriptions only for jobs posted within this window
+
+gemini:
+  # Tried in order; overloaded (429/503) or missing models fall through to the next.
+  models: [gemini-3-flash-preview, gemini-2.5-flash-lite, gemini-2.5-flash]
+  max_per_poll: 25          # cap LLM calls per poll; the rest keep their keyword score
+
+sources:
+  remoteok: true
+  weworkremotely: true
+  jobicy: true
+  himalayas: true           # latest jobs, all countries
+  himalayas_search: true    # searches below, only jobs open to `country`: the best source for you
+  hackernews: true          # latest "Ask HN: Who is hiring?" thread
+  remotive: false           # its free API delays jobs by 24h, useless for 2-3h freshness
+  greenhouse: true
+  lever: true
+  ashby: true
+
+himalayas_search:
+  country: IN               # ISO country code you can be hired from
+  queries: [data analyst, data scientist, data engineer, analytics, business analyst,
+    machine learning, python, etl, power bi, sql]
+
+# Company boards. Add a company by its board slug, e.g. boards.greenhouse.io/<slug>.
+# Boards that stop answering are logged and skipped.
+companies:
+  greenhouse: [gitlab, canonical, vercel, netlify, elastic, mongodb, cloudflare, grafanalabs,
+    datadog, mozilla, wikimedia, airtable, fivetran, mixpanel, twilio, okta, figma, stripe,
+    dropbox, coinbase, reddit, discord, duolingo, databricks, dataiku, pendo, contentful, brex,
+    instacart, samsara, bitwarden, consensys, gemini, ripple, bitpanda, turing, invisibletech,
+    scaleai, labelbox, appen]
+  lever: [spotify, palantir, binance, toptal, mindtickle, cred, meesho, zeta, nium, jumpcloud, outreach]
+  ashby: [ramp, linear, posthog, supabase, n8n, zapier, notion, openai, cohere, replit, vanta,
+    plaid, airbyte, prefect, modal, hex, lightdash, cube, omni, motherduck, clickhouse, neon,
+    temporal, resend, gitbook, mintlify, langchain, pinecone, weaviate, zilliz, baseten,
+    fireworks, perplexity, elevenlabs, runway, writer, harvey, sardine, alan, oyster,
+    multiverse, pennylane]
+
+# Seeded once into the database as the first filter preset; edit it later in the dashboard.
+default_preset:
+  name: Atul - Data roles (India-eligible)
+  notify: true
+  filters:
+    title_include: [data analyst, data scientist, analytics, business analyst, bi analyst,
+      bi developer, business intelligence, data engineer, etl, analytics engineer,
+      machine learning, ml engineer, python developer, data associate, reporting analyst,
+      insights analyst, product analyst, operations analyst, data intern, junior data]
+    title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
+      vice president, architect, chief]
+    text_exclude: [security clearance, us citizen, must reside in the us, green card]
+    locations: [worldwide, india, apac, unknown]
+    remote_only: true
+    max_age_hours: 3
+    min_score: 40
+    sources: []
+    job_types: []
+    min_salary_usd: 0
+    companies_exclude: []
