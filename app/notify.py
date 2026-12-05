@@ -116,12 +116,22 @@ def _job_row(j, show_score):
 def build_tile(preset, jobs):
     """One card for one filter: header + a sub-section per group, one row per job."""
     f = preset.get("filters") or {}
-    groups = GROUPINGS.get(f.get("group_by") or "region", GROUPINGS["region"])
+    if f.get("group_by") == "custom" and f.get("groups"):
+        from .textutil import kw_regex
+        groups = []
+        for g in f["groups"]:
+            rx = kw_regex(g.get("title_include") or [])
+            groups.append((g["label"], g["label"], (lambda rx: lambda j: bool(rx and rx.search(j["title"] or "")))(rx)))
+        groups.append(("other", "Other", lambda j: True))
+    else:
+        groups = GROUPINGS.get(f.get("group_by") or "region", GROUPINGS["region"])
     show_score = f.get("show_score", True)
     sections, placed = [], set()
     for key, label, test in groups:
         grp = [j for j in jobs if j["id"] not in placed and test(j)]
         placed |= {j["id"] for j in grp}
+        if not grp and key == "other" and f.get("group_by") == "custom":
+            continue
         if not grp:
             sections.append({"header": f"{label} · 0", "widgets": [
                 {"textParagraph": {"text": "<i>No new jobs this time.</i>"}}]})

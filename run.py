@@ -37,9 +37,11 @@ def main():
         if not urls:
             sys.exit("Set GCHAT_WEBHOOK_URL in .env first")
         for i, url in enumerate(urls, 1):
-            for p in db.presets():  # one sample tile per filter, from its last 72h of matches
-                m = Matcher(dict(p["filters"], max_age_hours=72))
-                sample = [j for j in db.jobs_since(iso(utcnow() - timedelta(hours=72))) if m.match(j)]
+            order = [pr.get("name") for pr in (cfg.get("presets") or [])]
+            presets = sorted(db.presets(), key=lambda p: (order.index(p["name"]) if p["name"] in order else 99, p["id"]))
+            for p in presets:  # one sample tile per filter, from its last 24h of matches
+                m = Matcher(dict(p["filters"], max_age_hours=24))
+                sample = [j for j in db.jobs_since(iso(utcnow() - timedelta(hours=24))) if m.match(j)]
                 if sample:
                     st = send_job_cards(url, dict(p, name="Sample · " + p["name"]), sample, dashboard_url(cfg))
                 else:

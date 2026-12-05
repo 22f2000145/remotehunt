@@ -18,8 +18,10 @@ Rules (all optional; empty list / 0 means "don't filter on this"):
   office_locations   when remote_only is off: an office (non-remote) job must carry one of
                      these tags (e.g. [india]); remote jobs still use `locations`
   remote_text_exclude  like text_exclude, but applied to remote jobs only (office-day phrases)
-  group_by           how a Chat alert splits its tile: region (India / worldwide & other)
-                     or workmode (work from home / work from office)
+  group_by           how a Chat alert splits its tile: region (India / worldwide & other),
+                     workmode (work from home / work from office) or custom (see groups)
+  groups             for group_by: custom, a list of {label, title_include}; a job goes in the
+                     first group whose keywords match its title
   show_score         show the fit score in alerts (it is computed from YOUR profile)
 """
 from .textutil import age_hours, kw_regex
@@ -27,7 +29,7 @@ from .textutil import age_hours, kw_regex
 DEFAULTS = dict(title_include=[], title_exclude=[], text_include=[], text_exclude=[],
                 locations=[], remote_only=True, max_age_hours=3, min_score=0, sources=[],
                 job_types=[], min_salary_usd=0, companies_exclude=[], office_locations=[],
-                remote_text_exclude=[], group_by="region", show_score=True)
+                remote_text_exclude=[], group_by="region", show_score=True, groups=[])
 
 LIST_FIELDS = ["title_include", "title_exclude", "text_include", "text_exclude", "locations",
                "sources", "job_types", "companies_exclude", "office_locations",
@@ -48,7 +50,8 @@ def normalize(f: dict) -> dict:
     out["min_salary_usd"] = int(out["min_salary_usd"] or 0)
     out["remote_only"] = out["remote_only"] in (True, 1, "1", "true", "on", "yes")
     out["show_score"] = out["show_score"] in (True, 1, "1", "true", "on", "yes")
-    out["group_by"] = out["group_by"] if out["group_by"] in ("region", "workmode") else "region"
+    out["group_by"] = out["group_by"] if out["group_by"] in ("region", "workmode", "custom") else "region"
+    out["groups"] = [g for g in (out["groups"] or []) if isinstance(g, dict) and g.get("label")]
     return out
 
 

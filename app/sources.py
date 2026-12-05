@@ -244,7 +244,10 @@ def adzuna(cfg):
     per_run = ac.get("per_run", 2)
     every = ac.get("run_every_minutes", 60) * 60
     # checks run every 30 min; only call Adzuna in the first one of each `every` window
-    manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"  # "Run workflow" button
+    # "Run workflow" button: always fetch. The external timer also uses workflow_dispatch but
+    # sends trigger=timer, so it follows the hourly budget like a scheduled run.
+    manual = (os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+              and os.environ.get("RH_TRIGGER", "manual") != "timer")
     if not manual and every > 30 * 60 and time.time() % every >= 30 * 60:
         return []
     slot = int(time.time() // every)

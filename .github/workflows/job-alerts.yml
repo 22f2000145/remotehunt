@@ -5,7 +5,13 @@ on:
     # Off the hour/half-hour: GitHub delays or drops scheduled runs most at :00 and :30.
     # Twice an hour keeps a private repo within the free 2,000 Actions minutes a month.
     - cron: "11,41 * * * *"
-  workflow_dispatch: {}   # "Run workflow" button in the Actions tab
+  # "Run workflow" button, and the external timer (cron-job.org), which sends trigger=timer
+  workflow_dispatch:
+    inputs:
+      trigger:
+        description: "manual or timer"
+        required: false
+        default: manual
 
 concurrency:
   group: job-alerts       # never two checks at once (they share the database)
@@ -44,6 +50,7 @@ jobs:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}     # India office jobs (free key)
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           DASHBOARD_URL: none     # no public dashboard: alerts carry the apply link only
+          RH_TRIGGER: ${{ inputs.trigger || github.event_name }}
         run: python run.py once
 
       - name: Save database

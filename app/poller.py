@@ -118,6 +118,8 @@ def _poll(cfg, profile):
 
     # Gemini second opinion for new jobs that pass some preset (newest first, capped)
     presets = db.presets()
+    order = [pr.get("name") for pr in (cfg.get("presets") or [])]  # alerts in config order
+    presets.sort(key=lambda p: (order.index(p["name"]) if p["name"] in order else len(order), p["id"]))
     matchers = [(p, Matcher(p["filters"])) for p in presets]
     gem = GeminiScorer(profile, cfg.get("gemini", {}).get("models", []))
     llm_done = 0
