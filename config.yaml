@@ -40,11 +40,13 @@ himalayas_search:
 adzuna:
   country: in
   max_days_old: 2
-  per_run: 4                # categories asked per run (free plan has a daily call limit)
-  rotate_minutes: 30
-  categories: [accounting-finance-jobs, graduate-jobs, hr-jobs, consultancy-jobs, sales-jobs,
-    pr-advertising-marketing-jobs, admin-jobs, customer-services-jobs, legal-jobs,
-    it-jobs, logistics-warehouse-jobs, other-general-jobs]
+  timestamp_offset_hours: 5.5   # Adzuna India stamps IST times as UTC
+  per_run: 2                # categories asked per Adzuna run
+  run_every_minutes: 60     # Adzuna on every other check: ~48 calls/day, inside the free plan
+  # accounting-finance twice: it has the most new jobs (~30 an hour in India)
+  categories: [accounting-finance-jobs, graduate-jobs, hr-jobs, accounting-finance-jobs,
+    consultancy-jobs, pr-advertising-marketing-jobs, sales-jobs, admin-jobs,
+    customer-services-jobs]
 
 # Company boards. Add a company by its board slug, e.g. boards.greenhouse.io/<slug>.
 # Boards that stop answering are logged and skipped.
@@ -147,7 +149,7 @@ presets:
       intern, internship, trainee, graduate, fresher, entry level, junior, associate, executive,
       apprentice]
     title_exclude: [senior, sr, staff, principal, lead, director, head of, vp, vice president,
-      chief, partner, avp, general manager,
+      chief, partner, avp, general manager, head,
       # tech roles live in tile 1
       software, developer, engineer, devops, data scientist, machine learning,
       # senior or not for commerce graduates

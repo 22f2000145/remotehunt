@@ -221,6 +221,14 @@ def hackernews():
 WFH = re.compile(r"\b(remote|work from home|work-from-home|wfh|home based|home-based|fully remote)\b", re.I)
 
 
+def _adz_time(value, ac):
+    """Adzuna India labels local (IST) times as UTC ('19:13Z' for 13:43 UTC); undo that."""
+    from datetime import timedelta
+    dt = parse_dt(value)
+    off = ac.get("timestamp_offset_hours", 5.5)
+    return dt - timedelta(hours=off) if dt and off else dt
+
+
 def adzuna(cfg):
     """Adzuna job search, India: office and work-from-home jobs by category, newest first.
     Needs a free key (ADZUNA_APP_ID / ADZUNA_APP_KEY). The free plan allows a limited number of
@@ -233,8 +241,13 @@ def adzuna(cfg):
         return []
     ac = cfg.get("adzuna") or {}
     cats = ac.get("categories") or []
-    per_run = ac.get("per_run", 4)
-    slot = int(time.time() // (ac.get("rotate_minutes", 30) * 60))
+    per_run = ac.get("per_run", 2)
+    every = ac.get("run_every_minutes", 60) * 60
+    # checks run every 30 min; only call Adzuna in the first one of each `every` window
+    manual = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"  # "Run workflow" button
+    if not manual and every > 30 * 60 and time.time() % every >= 30 * 60:
+        return []
+    slot = int(time.time() // every)
     pick = [cats[(slot * per_run + i) % len(cats)] for i in range(min(per_run, len(cats)))] if cats else [None]
     out = []
     for cat in pick:
@@ -256,7 +269,7 @@ def adzuna(cfg):
                 company=(j.get("company") or {}).get("display_name") or "",
                 title=title, location=loc + (" (Remote)" if remote else ""),
                 loc_tags=["india"], remote=remote, url=j.get("redirect_url"),
-                posted_at=iso(parse_dt(j.get("created"))), description=desc, salary_text=sal,
+                posted_at=iso(_adz_time(j.get("created"), ac)), description=desc, salary_text=sal,
                 job_type=" ".join(x for x in (j.get("contract_time"), j.get("contract_type")) if x).replace("_", " "),
                 tags=[(j.get("category") or {}).get("label") or ""]))
     return out
