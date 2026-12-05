@@ -100,7 +100,8 @@ def _poll(cfg, profile):
 
     # full descriptions for fresh Greenhouse jobs (its list API omits them)
     window = cfg.get("detail_window_hours", 24)
-    need = [j for j in new if j.get("detail_url") and j["remote"] and age_hours(j["posted_at"]) <= window]
+    need = [j for j in new if j.get("detail_url") and (j["remote"] or "india" in j["loc_tags"])
+            and age_hours(j["posted_at"]) <= window]
 
     def fill(j):
         try:

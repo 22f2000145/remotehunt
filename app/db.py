@@ -128,12 +128,17 @@ def init(default_preset=None):
                 if c.pg:
                     c.raw.rollback()
                 c.execute(f"ALTER TABLE jobs ADD COLUMN {col} {typ}")
-        if default_preset:
-            # config.yaml is the source of truth for the first (default) filter
-            first = c.execute("SELECT id FROM presets ORDER BY id LIMIT 1").fetchone()
-            vals = (default_preset["name"], json.dumps(default_preset["filters"]),
-                    int(default_preset.get("notify", True)))
-            if first:
+        # config.yaml is the source of truth for its filters: create or update each by name
+        if isinstance(default_preset, dict):
+            default_preset = [default_preset]
+        existing = {r["name"]: r["id"] for r in c.execute("SELECT id, name FROM presets").fetchall()}
+        for i, pr in enumerate(p for p in (default_preset or []) if p):
+            vals = (pr["name"], json.dumps(pr["filters"]), int(pr.get("notify", True)))
+            if pr["name"] in existing:
+                c.execute("UPDATE presets SET name=?, filters=?, notify=? WHERE id=?", (*vals, existing[pr["name"]]))
+            elif i == 0 and existing:
+                # first filter renamed in config: update the oldest filter rather than adding one
+                first = c.execute("SELECT id FROM presets ORDER BY id LIMIT 1").fetchone()
                 c.execute("UPDATE presets SET name=?, filters=?, notify=? WHERE id=?", (*vals, first["id"]))
             else:
                 c.execute("INSERT INTO presets(name, filters, notify) VALUES (?,?,?)", vals)

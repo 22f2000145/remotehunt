@@ -235,7 +235,7 @@ async def preset_test(request: Request):
     for url in urls:
         try:
             if sample:
-                send_job_cards(url, "Test · " + p["name"], sample, dashboard_url(cfg))
+                send_job_cards(url, dict(p, name="Test · " + p["name"]), sample, dashboard_url(cfg))
             else:
                 send_gchat(url, f"Test from RemoteHunt: filter “{p['name']}” is connected.")
             ok += 1

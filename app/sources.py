@@ -37,7 +37,7 @@ def _job(**kw):
     if base["loc_tags"] is None:
         base["loc_tags"] = tag_location(base["location"])
     # A country in the title wins: "Junior Software Engineer (Mexico)" is not worldwide.
-    for part in re.split(r"[|()–]| - ", base.get("title") or "")[1:]:
+    for part in re.split(r"[|()–,]| - ", base.get("title") or "")[1:]:
         if not 2 <= len(part.strip()) <= 40:
             continue
         t = tag_location(part)
@@ -158,8 +158,18 @@ def himalayas_search(queries, country="IN"):
     from urllib.parse import quote
     out = []
     cc_tag = "india" if country.upper() == "IN" else "unknown"
-    for q in queries:
-        data = get_json(f"https://himalayas.app/jobs/api/search?q={quote(q)}&country={country}&sort=recent")
+    import time
+    for n, q in enumerate(queries):
+        if n:
+            time.sleep(0.6)  # Himalayas rate-limits bursts (HTTP 429)
+        url = f"https://himalayas.app/jobs/api/search?q={quote(q)}&country={country}&sort=recent"
+        try:
+            data = get_json(url)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            time.sleep(5)
+            data = get_json(url)
         for j in data.get("jobs", []):
             locs = j.get("locationRestrictions") or []
             tags = sorted(set(tag_location(", ".join(locs)) if locs else ["worldwide"]) - {"unknown"} | {cc_tag})
@@ -205,6 +215,50 @@ def hackernews():
                 description=text))
         if page + 1 >= d.get("nbPages", 1):
             break
+    return out
+
+
+WFH = re.compile(r"\b(remote|work from home|work-from-home|wfh|home based|home-based|fully remote)\b", re.I)
+
+
+def adzuna(cfg):
+    """Adzuna job search, India: office and work-from-home jobs by category, newest first.
+    Needs a free key (ADZUNA_APP_ID / ADZUNA_APP_KEY). The free plan allows a limited number of
+    calls a day, so each run asks for a few categories in rotation."""
+    import os
+    import time
+    from urllib.parse import urlencode
+    app_id, app_key = os.environ.get("ADZUNA_APP_ID", ""), os.environ.get("ADZUNA_APP_KEY", "")
+    if not (app_id and app_key):
+        return []
+    ac = cfg.get("adzuna") or {}
+    cats = ac.get("categories") or []
+    per_run = ac.get("per_run", 4)
+    slot = int(time.time() // (ac.get("rotate_minutes", 30) * 60))
+    pick = [cats[(slot * per_run + i) % len(cats)] for i in range(min(per_run, len(cats)))] if cats else [None]
+    out = []
+    for cat in pick:
+        q = {"app_id": app_id, "app_key": app_key, "results_per_page": 50, "sort_by": "date",
+             "max_days_old": ac.get("max_days_old", 2), "content-type": "application/json"}
+        if cat:
+            q["category"] = cat
+        data = get_json(f"https://api.adzuna.com/v1/api/jobs/{ac.get('country', 'in')}/search/1?{urlencode(q)}")
+        for j in data.get("results", []):
+            title = strip_html(j.get("title"))
+            desc = strip_html(j.get("description"))
+            loc = (j.get("location") or {}).get("display_name") or "India"
+            remote = bool(WFH.search(title) or WFH.search(loc) or WFH.search(desc[:600]))
+            sal = ""
+            if j.get("salary_min"):
+                sal = f"₹{j['salary_min']:,.0f}" + (f"–₹{j['salary_max']:,.0f}" if j.get("salary_max") else "") + " / year"
+            out.append(_job(
+                id=f"adzuna:{j['id']}", source="adzuna",
+                company=(j.get("company") or {}).get("display_name") or "",
+                title=title, location=loc + (" (Remote)" if remote else ""),
+                loc_tags=["india"], remote=remote, url=j.get("redirect_url"),
+                posted_at=iso(parse_dt(j.get("created"))), description=desc, salary_text=sal,
+                job_type=" ".join(x for x in (j.get("contract_time"), j.get("contract_type")) if x).replace("_", " "),
+                tags=[(j.get("category") or {}).get("label") or ""]))
     return out
 
 
@@ -294,8 +348,9 @@ def fetch_all(cfg):
     tasks = [(name, None) for name in BOARD_FETCHERS if enabled.get(name)]
     hs = cfg.get("himalayas_search") or {}
     if enabled.get("himalayas_search") and hs.get("queries"):
-        # one task per query so a slow query doesn't hold up the rest
-        tasks += [("himalayas_search", q) for q in hs["queries"]]
+        tasks.append(("himalayas_search", "*"))  # one task: queries run one after another
+    if enabled.get("adzuna"):
+        tasks.append(("adzuna", "*"))
     for ats in ATS_FETCHERS:
         if enabled.get(ats):
             tasks += [(ats, slug) for slug in cfg.get("companies", {}).get(ats, [])]
@@ -304,7 +359,9 @@ def fetch_all(cfg):
         name, slug = task
         try:
             if name == "himalayas_search":
-                jobs = himalayas_search([slug], hs.get("country", "IN"))
+                jobs = himalayas_search(hs["queries"], hs.get("country", "IN"))
+            elif name == "adzuna":
+                jobs = adzuna(cfg)
             else:
                 jobs = ATS_FETCHERS[name](slug) if slug else BOARD_FETCHERS[name]()
             return task, jobs, None
@@ -315,7 +372,7 @@ def fetch_all(cfg):
     jobs, report = [], {}
     with ThreadPoolExecutor(max_workers=16) as ex:
         for (name, slug), js, err in ex.map(run, tasks):
-            key = f"{name}:{slug}" if slug else name
+            key = f"{name}:{slug}" if slug and slug != "*" else name
             report[key] = err or len(js)
             if err:
                 log.warning("source %s failed: %s", key, err)

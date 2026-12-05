@@ -65,48 +65,6 @@ def _salary(j):
     return ""
 
 
-def job_card(j, i, dashboard_url=None):
-    score = int(j.get("score") or 0)
-    reasons = j.get("score_reasons") or {}
-    llm = reasons.get("llm") or {}
-    widgets = [
-        {"decoratedText": {"topLabel": "Open to", "text": _esc(_where(j)),
-                           "startIcon": {"knownIcon": "MAP_PIN"}}},
-        {"decoratedText": {"topLabel": "Posted", "text": f"{_esc(ago(j.get('posted_at')))} · via {_esc(j.get('source'))}",
-                           "startIcon": {"knownIcon": "CLOCK"}}},
-        {"decoratedText": {
-            "topLabel": "Fit score" + (" (AI)" if j.get("llm_scored") else ""),
-            "text": f'<font color="{_score_color(score)}"><b>{score}</b></font> / 100'
-                    + (f" · {_esc(llm.get('verdict', ''))}" if llm.get("verdict") else ""),
-            "bottomLabel": _esc(llm.get("summary") or (
-                "Mentions: " + ", ".join(reasons.get("skills", [])[:6]) if reasons.get("skills") else "")),
-            "wrapText": True,
-            "startIcon": {"knownIcon": "STAR"}}},
-    ]
-    sal = _salary(j)
-    if sal:
-        widgets.append({"decoratedText": {"topLabel": "Salary", "text": _esc(sal),
-                                          "startIcon": {"knownIcon": "DOLLAR"}}})
-    if j.get("job_type"):
-        widgets.append({"decoratedText": {"topLabel": "Type", "text": _esc(j["job_type"]),
-                                          "startIcon": {"knownIcon": "DESCRIPTION"}}})
-
-    buttons = [{"text": "Apply now", "onClick": {"openLink": {"url": j["apply_url"]}},
-                "color": {"red": 0.10, "green": 0.45, "blue": 0.91, "alpha": 1}}]
-    if j.get("url") and j["url"] != j["apply_url"]:
-        buttons.append({"text": "View posting", "onClick": {"openLink": {"url": j["url"]}}})
-    if dashboard_url:
-        buttons.append({"text": "Review", "onClick": {"openLink": {
-            "url": f"{dashboard_url}/job?id={quote(j['id'], safe='')}"}}})
-    widgets.append({"buttonList": {"buttons": buttons}})
-
-    return {"cardId": f"job-{i}", "card": {
-        "header": {"title": _esc(j["title"])[:200], "subtitle": _esc(j.get("company") or "Company not listed"),
-                   "imageUrl": j.get("logo") or JOB_ICON, "imageType": "CIRCLE",
-                   "imageAltText": _esc(j.get("company") or "job")},
-        "sections": [{"widgets": widgets}]}}
-
-
 def _usable_dashboard(dashboard_url):
     return dashboard_url if dashboard_url and dashboard_url.lower() not in ("none", "-") \
         and "localhost" not in dashboard_url and "127.0.0.1" not in dashboard_url else None
@@ -128,33 +86,78 @@ def format_alert(preset_name, jobs, dashboard_url):
     return "\n".join(lines)
 
 
-GROUPS = [("india", "🇮🇳 *India*"),
-          ("other", "🌍 *Worldwide & other regions* (open to candidates in India)")]
+GROUPINGS = {
+    "region": [("india", "🇮🇳  India", lambda j: "india" in (j.get("loc_tags") or [])),
+               ("other", "🌍  Worldwide & other regions (open to India)", lambda j: True)],
+    "workmode": [("wfh", "🏠  Work from home", lambda j: bool(j.get("remote"))),
+                 ("office", "🏢  Work from office (India)", lambda j: True)],
+}
+PER_SECTION = 15     # jobs listed per sub-section
+SHOW_UNFOLDED = 5    # the rest sit behind "Show more"
 
 
-def _group(j):
-    return "india" if "india" in (j.get("loc_tags") or []) else "other"
+def _job_row(j, show_score):
+    bits = [_where(j) if j.get("remote") else (j.get("location") or "India")]
+    if show_score:
+        bits.append(f"score {int(j.get('score') or 0)}")
+    if _salary(j):
+        bits.append(_salary(j))
+    if j.get("job_type"):
+        bits.append(j["job_type"])
+    return {"decoratedText": {
+        "startIcon": {"iconUrl": j.get("logo") or JOB_ICON, "imageType": "CIRCLE"},
+        "topLabel": _esc(f"{j.get('company') or 'Company not listed'} · {ago(j.get('posted_at'))}")[:300],
+        "text": f"<b>{_esc(j['title'])}</b>",
+        "bottomLabel": _esc(" · ".join(bits))[:300],
+        "wrapText": True,
+        "button": {"text": "Apply", "onClick": {"openLink": {"url": j["apply_url"]}}}}}
 
 
-def send_job_cards(url, preset_name, jobs, dashboard_url):
-    """One message per group (India / worldwide & other), each a set of job cards."""
-    dash = _usable_dashboard(dashboard_url)
-    status = None
-    for key, label in GROUPS:
-        grp = [j for j in jobs if _group(j) == key]
+def build_tile(preset, jobs):
+    """One card for one filter: header + a sub-section per group, one row per job."""
+    f = preset.get("filters") or {}
+    groups = GROUPINGS.get(f.get("group_by") or "region", GROUPINGS["region"])
+    show_score = f.get("show_score", True)
+    sections, placed = [], set()
+    for key, label, test in groups:
+        grp = [j for j in jobs if j["id"] not in placed and test(j)]
+        placed |= {j["id"] for j in grp}
         if not grp:
+            sections.append({"header": f"{label} · 0", "widgets": [
+                {"textParagraph": {"text": "<i>No new jobs this time.</i>"}}]})
             continue
-        shown = grp[:MAX_CARDS]
-        more = f" (top {len(shown)} shown)" if len(grp) > len(shown) else ""
-        intro = f"{label} · {len(grp)} new job{'s' if len(grp) != 1 else ''}{more}"
-        try:
-            status = send_gchat(url, intro, [job_card(j, i, dash) for i, j in enumerate(shown)])
-        except urllib.error.HTTPError as e:
-            if e.code != 400:
-                raise
-            log.warning("Chat rejected the cards (%s); sending plain text", e.read()[:300])
-            status = send_gchat(url, intro + "\n" + format_alert(preset_name, grp, dashboard_url))
-    return status
+        shown = grp[:PER_SECTION]
+        widgets = []
+        for i, j in enumerate(shown):
+            if i:
+                widgets.append({"divider": {}})
+            widgets.append(_job_row(j, show_score))
+        if len(grp) > len(shown):
+            widgets.append({"textParagraph": {"text": f"<i>+{len(grp) - len(shown)} more not shown</i>"}})
+        sec = {"header": f"{label} · {len(grp)}", "widgets": widgets}
+        if len(shown) > SHOW_UNFOLDED:
+            sec.update(collapsible=True, uncollapsibleWidgetsCount=SHOW_UNFOLDED * 2 - 1)
+        sections.append(sec)
+    n = len(jobs)
+    return {"cardId": f"tile-{preset.get('id', 0)}", "card": {
+        "header": {"title": _esc(preset["name"]),
+                   "subtitle": f"{n} new job{'s' if n != 1 else ''} · newest first",
+                   "imageUrl": JOB_ICON, "imageType": "CIRCLE"},
+        "sections": sections}}
+
+
+def send_job_cards(url, preset, jobs, dashboard_url):
+    """Send one tile (card) for this filter. `preset` may be a dict or just a name."""
+    if isinstance(preset, str):
+        preset = {"name": preset, "filters": {}}
+    jobs = sorted(jobs, key=lambda j: j.get("posted_at") or "", reverse=True)
+    try:
+        return send_gchat(url, cards=[build_tile(preset, jobs)])
+    except urllib.error.HTTPError as e:
+        if e.code != 400:
+            raise
+        log.warning("Chat rejected the card (%s); sending plain text", e.read()[:300])
+        return send_gchat(url, format_alert(preset["name"], jobs, dashboard_url))
 
 
 def alert(preset, jobs, dashboard_url, default_webhook):
@@ -166,7 +169,7 @@ def alert(preset, jobs, dashboard_url, default_webhook):
     sent = False
     for url in urls:
         try:
-            send_job_cards(url, preset["name"], jobs, dashboard_url)
+            send_job_cards(url, preset, jobs, dashboard_url)
             sent = True
         except Exception as e:
             log.warning("Google Chat alert failed for %r (space %s): %s",

@@ -15,7 +15,7 @@ INDIA = kw_regex(["india", "bangalore", "bengaluru", "mumbai", "delhi", "new del
 APAC = kw_regex(["apac", "asia", "asia pacific", "asia-pacific", "south asia", "southeast asia",
                  "singapore", "philippines", "indonesia", "malaysia", "vietnam", "thailand",
                  "japan", "korea", "australia", "new zealand", "sri lanka", "bangladesh",
-                 "nepal", "pakistan", "hong kong", "taiwan", "middle east", "uae", "dubai",
+                 "nepal", "pakistan", "hong kong", "taiwan", "china", "beijing", "shanghai", "shenzhen", "tokyo", "middle east", "uae", "dubai",
                  "kuwait", "qatar", "saudi arabia", "bahrain", "oman", "gcc"])
 EMEA = kw_regex(["emea", "europe", "european", "eu", "uk", "united kingdom", "england", "ireland",
                  "germany", "france", "spain", "portugal", "netherlands", "poland", "italy",

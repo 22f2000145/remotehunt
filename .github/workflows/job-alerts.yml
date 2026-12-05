@@ -17,7 +17,7 @@ permissions:
 jobs:
   poll:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +41,8 @@ jobs:
         env:
           GCHAT_WEBHOOK_URL: ${{ secrets.GCHAT_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}     # India office jobs (free key)
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           DASHBOARD_URL: none     # no public dashboard: alerts carry the apply link only
         run: python run.py once
 

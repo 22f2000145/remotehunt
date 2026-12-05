@@ -22,6 +22,7 @@ sources:
   greenhouse: true
   lever: true
   ashby: true
+  adzuna: true              # India office + WFH jobs; needs ADZUNA_APP_ID/ADZUNA_APP_KEY (free)
 
 himalayas_search:
   country: IN               # ISO country code you can be hired from
@@ -29,73 +30,140 @@ himalayas_search:
     machine learning, python, etl, power bi, sql, research analyst, data operations,
     operations analyst, mis, aws, cloud engineer, devops, backend developer, python developer,
     full stack, software engineer, flask, qa automation, automation engineer, ai trainer,
-    data annotation, intern, internship, trainee, graduate, fresher, entry level, junior]
+    data annotation, intern, internship, trainee, graduate, fresher, entry level, junior,
+    # commerce, finance & MBA (friends' tile)
+    accountant, chartered accountant, finance, audit, tax, accounts payable, bookkeeping,
+    financial analyst, payroll, hr, human resources, recruitment, marketing, business development,
+    sales, management trainee, operations executive, customer success, equity research,
+    credit analyst, compliance, investment banking]
+
+adzuna:
+  country: in
+  max_days_old: 2
+  per_run: 4                # categories asked per run (free plan has a daily call limit)
+  rotate_minutes: 30
+  categories: [accounting-finance-jobs, graduate-jobs, hr-jobs, consultancy-jobs, sales-jobs,
+    pr-advertising-marketing-jobs, admin-jobs, customer-services-jobs, legal-jobs,
+    it-jobs, logistics-warehouse-jobs, other-general-jobs]
 
 # Company boards. Add a company by its board slug, e.g. boards.greenhouse.io/<slug>.
 # Boards that stop answering are logged and skipped.
 companies:
-  greenhouse: [gitlab, canonical, vercel, netlify, elastic, mongodb, cloudflare, grafanalabs,
+  greenhouse: [groww, inmobi, slice, gitlab, canonical, vercel, netlify, elastic, mongodb, cloudflare, grafanalabs,
     datadog, mozilla, wikimedia, airtable, fivetran, mixpanel, twilio, okta, figma, stripe,
     dropbox, coinbase, reddit, discord, duolingo, databricks, dataiku, pendo, contentful, brex,
     instacart, samsara, bitwarden, consensys, gemini, ripple, bitpanda, turing, invisibletech,
     scaleai, labelbox, appen]
-  lever: [spotify, palantir, binance, toptal, mindtickle, cred, meesho, zeta, nium, jumpcloud, outreach]
+  lever: [paytm, fampay, spotify, palantir, binance, toptal, mindtickle, cred, meesho, zeta, nium, jumpcloud, outreach]
   ashby: [ramp, linear, posthog, supabase, n8n, zapier, notion, openai, cohere, replit, vanta,
     plaid, airbyte, prefect, modal, hex, lightdash, cube, omni, motherduck, clickhouse, neon,
     temporal, resend, gitbook, mintlify, langchain, pinecone, weaviate, zilliz, baseten,
     fireworks, perplexity, elevenlabs, runway, writer, harvey, sardine, alan, oyster,
     multiverse, pennylane]
 
-# The default filter. Synced into the database on every start, so edit it HERE
-# (dashboard edits to this one filter are overwritten; extra filters you create are kept).
-default_preset:
-  name: Atul - All matching roles (India-eligible)
+# Filters (= tiles in Google Chat). Synced into the database by name on every start, so edit
+# them HERE; dashboard edits to these are overwritten. Extra filters made in the dashboard are kept.
+presets:
+- # Tile 1: Atul, data & tech, India-eligible remote. Split: India / worldwide & other.
+    name: Atul - All matching roles (India-eligible)
+    notify: true
+    filters:
+      title_include: [
+        # data & analytics
+        data analyst, data scientist, analytics, analyst, business analyst, bi analyst, bi developer,
+        business intelligence, data engineer, etl, analytics engineer, data associate,
+        reporting analyst, insights analyst, product analyst, operations analyst, data intern,
+        junior data, power bi, sql developer, data quality, data specialist,
+        # research & data operations
+        research analyst, research associate, market research, data operations, data ops,
+        operations associate, mis, mis executive, data management, data coordinator,
+        # machine learning & AI
+        machine learning, ml engineer, ai engineer, llm, nlp, ai trainer, data annotation,
+        annotator, prompt engineer, ai data, evaluation,
+        # AWS, cloud & devops
+        aws, cloud engineer, cloud developer, cloud support, devops, site reliability, sre,
+        platform engineer, infrastructure engineer,
+        # software development
+        python developer, python engineer, backend, back-end, back end, full stack, fullstack,
+        full-stack, software engineer, software developer, web developer, flask, django,
+        api developer, javascript developer, typescript, vue, frontend, front-end,
+        # QA & automation
+        qa engineer, qa automation, test automation, automation engineer, sdet, playwright,
+        # early career
+        intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer,
+        fresher, apprentice, working student]
+      title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
+        vice president, architect, chief,
+        # professions you can't apply for, even as "AI trainer"
+        physician, doctor, nurse, pharmacist, dentist, therapist, lawyer,
+        attorney, legal, paralegal, accountant, cpa, tax, chef, driver, mechanic, electrician,
+        teacher, tutor, translator, interpreter, linguist, language specialist, native,
+        sales representative, sales development, account executive, recruiter, sourcer]
+      text_exclude: [security clearance, us citizen, must reside in the us, green card,
+        # work from home only: drop jobs whose description requires office days
+        days in the office, days a week in the office, days per week in the office,
+        days in office, days a week in office, days per week in office, days onsite,
+        days on-site, days a week onsite, days a week on-site, hybrid work model, hybrid model,
+        hybrid role, hybrid position, hybrid schedule required, this role is hybrid,
+        this is a hybrid, work from our office, work from the office, in-office role,
+        onsite role, on-site role, office-based role, must be located within commuting,
+        within commuting distance, relocation to]
+      locations: [worldwide, india, apac, unknown]
+      remote_only: true
+      max_age_hours: 3
+      min_score: 30
+      group_by: region
+      sources: []
+      job_types: []
+      min_salary_usd: 0
+      companies_exclude: []
+
+- # Tile 2: friends with B.Com / CA / MBA. India only: work from home AND office jobs.
+  # Split: work from home / work from office. Score hidden (it is computed from Atul's profile).
+  name: Commerce, Finance & MBA (B.Com / CA / MBA)
   notify: true
   filters:
     title_include: [
-      # data & analytics
-      data analyst, data scientist, analytics, analyst, business analyst, bi analyst, bi developer,
-      business intelligence, data engineer, etl, analytics engineer, data associate,
-      reporting analyst, insights analyst, product analyst, operations analyst, data intern,
-      junior data, power bi, sql developer, data quality, data specialist,
-      # research & data operations
-      research analyst, research associate, market research, data operations, data ops,
-      operations associate, mis, mis executive, data management, data coordinator,
-      # machine learning & AI
-      machine learning, ml engineer, ai engineer, llm, nlp, ai trainer, data annotation,
-      annotator, prompt engineer, ai data, evaluation,
-      # AWS, cloud & devops
-      aws, cloud engineer, cloud developer, cloud support, devops, site reliability, sre,
-      platform engineer, infrastructure engineer,
-      # software development
-      python developer, python engineer, backend, back-end, back end, full stack, fullstack,
-      full-stack, software engineer, software developer, web developer, flask, django,
-      api developer, javascript developer, typescript, vue, frontend, front-end,
-      # QA & automation
-      qa engineer, qa automation, test automation, automation engineer, sdet, playwright,
+      # accounts, CA, audit, tax
+      accountant, accounts, accounting, chartered accountant, ca, ca inter, articleship,
+      article assistant, audit, auditor, tax, gst, tds, taxation, bookkeeper, bookkeeping,
+      accounts payable, accounts receivable, billing, invoicing, payroll, reconciliation,
+      cost accountant, cma, controller, treasury,
+      # finance, banking, investment
+      finance, financial, fp&a, financial analyst, finance executive, finance associate,
+      equity research, investment, investment banking, credit, credit analyst, risk analyst,
+      underwriter, loan, banking, relationship manager, wealth, mutual fund, insurance,
+      kyc, aml, compliance, valuation, due diligence,
+      # MBA: business, ops, strategy, consulting, product
+      business analyst, business development, bde, bdm, management trainee, mba, strategy,
+      consultant, consulting, operations executive, operations associate, operations analyst,
+      supply chain, procurement, purchase, vendor, category, product analyst, program associate,
+      # HR, marketing, sales, customer
+      hr, human resources, hr executive, hr generalist, talent acquisition, recruiter,
+      recruitment, marketing, digital marketing, brand, social media, content, seo,
+      sales executive, inside sales, sales associate, key account, account manager,
+      customer success, customer support, client servicing,
       # early career
-      intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer,
-      fresher, apprentice, working student]
-    title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
-      vice president, architect, chief,
-      # professions you can't apply for, even as "AI trainer"
-      physician, doctor, nurse, pharmacist, dentist, therapist, lawyer,
-      attorney, legal, paralegal, accountant, cpa, tax, chef, driver, mechanic, electrician,
-      teacher, tutor, translator, interpreter, linguist, language specialist, native,
-      sales representative, sales development, account executive, recruiter, sourcer]
-    text_exclude: [security clearance, us citizen, must reside in the us, green card,
-      # work from home only: drop jobs whose description requires office days
-      days in the office, days a week in the office, days per week in the office,
-      days in office, days a week in office, days per week in office, days onsite,
-      days on-site, days a week onsite, days a week on-site, hybrid work model, hybrid model,
-      hybrid role, hybrid position, hybrid schedule required, this role is hybrid,
-      this is a hybrid, work from our office, work from the office, in-office role,
-      onsite role, on-site role, office-based role, must be located within commuting,
-      within commuting distance, relocation to]
-    locations: [worldwide, india, apac, unknown]
-    remote_only: true
+      intern, internship, trainee, graduate, fresher, entry level, junior, associate, executive,
+      apprentice]
+    title_exclude: [senior, sr, staff, principal, lead, director, head of, vp, vice president,
+      chief, partner, avp, general manager,
+      # tech roles live in tile 1
+      software, developer, engineer, devops, data scientist, machine learning,
+      # senior or not for commerce graduates
+      leader, regional manager, area manager, country manager, lawyer, attorney, legal counsel,
+      legal specialist, legal expert, paralegal, physician, nurse, clinical]
+    text_exclude: [security clearance, us citizen, must reside in the us, green card]
+    # remote jobs: open to India (or worldwide / not stated); office jobs: located in India
+    locations: [india, worldwide, unknown]
+    office_locations: [india]
+    remote_only: false
+    remote_text_exclude: [days in the office, days a week in the office, days per week in the office,
+      hybrid work model, hybrid role, this role is hybrid, work from our office]
     max_age_hours: 3
-    min_score: 30
+    min_score: 0
+    show_score: false
+    group_by: workmode
     sources: []
     job_types: []
     min_salary_usd: 0

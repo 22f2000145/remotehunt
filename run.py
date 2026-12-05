@@ -19,7 +19,7 @@ from app.poller import load_config, loop, poll_once  # noqa: E402
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "run"
     cfg, profile = load_config()
-    db.init(cfg.get("default_preset"))
+    db.init(cfg.get("presets") or cfg.get("default_preset"))
     if cmd == "once":
         print(json.dumps(poll_once(cfg, profile), indent=2))
     elif cmd == "resume":
@@ -36,16 +36,15 @@ def main():
         urls = webhook_list(os.environ.get("GCHAT_WEBHOOK_URL"))
         if not urls:
             sys.exit("Set GCHAT_WEBHOOK_URL in .env first")
-        p = db.presets()[0]
-        m = Matcher(dict(p["filters"], max_age_hours=72))
-        sample = sorted([j for j in db.jobs_since(iso(utcnow() - timedelta(hours=72))) if m.match(j)],
-                        key=lambda j: -(j["score"] or 0))[:3]
         for i, url in enumerate(urls, 1):
-            if sample:
-                st = send_job_cards(url, "Sample · " + p["name"], sample, dashboard_url(cfg))
-            else:
-                st = send_gchat(url, "RemoteHunt is connected. Job alerts will arrive here.")
-            print(f"space {i}: status {st}")
+            for p in db.presets():  # one sample tile per filter, from its last 72h of matches
+                m = Matcher(dict(p["filters"], max_age_hours=72))
+                sample = [j for j in db.jobs_since(iso(utcnow() - timedelta(hours=72))) if m.match(j)]
+                if sample:
+                    st = send_job_cards(url, dict(p, name="Sample · " + p["name"]), sample, dashboard_url(cfg))
+                else:
+                    st = send_gchat(url, f"RemoteHunt: no recent jobs yet for “{p['name']}”.")
+                print(f"space {i}, {p['name']}: {len(sample)} jobs, status {st}")
     elif cmd == "run":
         import uvicorn
         from app.web import app
