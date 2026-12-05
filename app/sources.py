@@ -50,6 +50,22 @@ def _job(**kw):
     return base
 
 
+_NOT_REMOTE = re.compile(r"\bhybrid\b|\bon-?site\b|\bin[- ]office\b|\bno remote\b|\bnot remote\b|"
+                         r"\bremote not\b|\boffice[- ]based\b", re.I)
+
+
+def _remote_loc(text):
+    """Location/first line says remote and doesn't also say hybrid/onsite/'no remote'.
+    'Onsite or Remote' / 'Remote (not on-site)' still count as remote."""
+    t = (text or "").lower()
+    if not ("remote" in t or "anywhere" in t or "worldwide" in t):
+        return False
+    t2 = re.sub(r"\bnot on-?site\b|on-?site or remote|remote or on-?site|on-?site/remote|remote/on-?site", "", t)
+    if re.search(r"\bno remote\b|\bnot remote\b|\bremote not\b", t2):
+        return False
+    return not _NOT_REMOTE.search(t2) or bool(re.search(r"\b(100%|fully|full) remote\b", t2))
+
+
 # ---------------- remote job boards ----------------
 
 def remoteok():
@@ -182,7 +198,7 @@ def hackernews():
             out.append(_job(
                 id=f"hn:{h['objectID']}", source="hackernews", company=parts[0][:80],
                 title=parts[1][:150], location=" | ".join(parts[2:])[:200],
-                remote="remote" in first.lower(), url=url, posted_at=iso(parse_dt(h["created_at"])),
+                remote=_remote_loc(first), url=url, posted_at=iso(parse_dt(h["created_at"])),
                 description=text))
         if page + 1 >= d.get("nbPages", 1):
             break
@@ -210,7 +226,7 @@ def greenhouse(slug):
         out.append(_job(
             id=f"greenhouse:{slug}:{j['id']}", source="greenhouse",
             company=j.get("company_name") or slug, title=j.get("title"), location=loc,
-            remote="remote" in loc.lower() or "anywhere" in loc.lower(),
+            remote=_remote_loc(loc),
             url=j.get("absolute_url"),
             posted_at=iso(parse_dt(j.get("first_published") or j.get("updated_at"))),
             detail_url=f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs/{j['id']}"))
@@ -236,7 +252,7 @@ def lever(slug):
         wp = (j.get("workplaceType") or "").lower()
         out.append(_job(
             id=f"lever:{slug}:{j['id']}", source="lever", company=slug, title=j.get("text"),
-            location=loc, remote=wp == "remote" or "remote" in loc.lower(),
+            location=loc, remote=wp == "remote" if wp else _remote_loc(loc),
             url=j.get("hostedUrl"), apply_url=j.get("applyUrl"),
             posted_at=iso(parse_dt(j.get("createdAt"))), description=desc.strip(),
             job_type=cat.get("commitment") or "", tags=[cat.get("team") or ""]))
@@ -254,7 +270,8 @@ def ashby(slug):
         comp = (j.get("compensation") or {}).get("compensationTierSummary") or ""
         out.append(_job(
             id=f"ashby:{slug}:{j['id']}", source="ashby", company=slug, title=j.get("title"),
-            location=loc, remote=bool(j.get("isRemote")) or (j.get("workplaceType") or "").lower() == "remote",
+            location=loc, remote=(j.get("workplaceType") or "").lower() == "remote"
+            if j.get("workplaceType") else bool(j.get("isRemote")) and _remote_loc(loc),
             url=j.get("jobUrl"), apply_url=j.get("applyUrl"),
             posted_at=iso(parse_dt(j.get("publishedAt"))),
             description=j.get("descriptionPlain") or strip_html(j.get("descriptionHtml")),

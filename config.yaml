@@ -82,7 +82,15 @@ default_preset:
       attorney, legal, paralegal, accountant, cpa, tax, chef, driver, mechanic, electrician,
       teacher, tutor, translator, interpreter, linguist, language specialist, native,
       sales representative, sales development, account executive, recruiter, sourcer]
-    text_exclude: [security clearance, us citizen, must reside in the us, green card]
+    text_exclude: [security clearance, us citizen, must reside in the us, green card,
+      # work from home only: drop jobs whose description requires office days
+      days in the office, days a week in the office, days per week in the office,
+      days in office, days a week in office, days per week in office, days onsite,
+      days on-site, days a week onsite, days a week on-site, hybrid work model, hybrid model,
+      hybrid role, hybrid position, hybrid schedule required, this role is hybrid,
+      this is a hybrid, work from our office, work from the office, in-office role,
+      onsite role, on-site role, office-based role, must be located within commuting,
+      within commuting distance, relocation to]
     locations: [worldwide, india, apac, unknown]
     remote_only: true
     max_age_hours: 3
