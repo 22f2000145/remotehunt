@@ -2,8 +2,9 @@ name: Job alerts
 
 on:
   schedule:
-    # GitHub may start scheduled runs 5-30 min late under load.
-    - cron: "*/30 * * * *"
+    # Off the hour/half-hour: GitHub delays or drops scheduled runs most at :00 and :30.
+    # Twice an hour keeps a private repo within the free 2,000 Actions minutes a month.
+    - cron: "11,41 * * * *"
   workflow_dispatch: {}   # "Run workflow" button in the Actions tab
 
 concurrency:

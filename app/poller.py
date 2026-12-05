@@ -145,6 +145,9 @@ def _poll(cfg, profile):
             db.mark_notified(p["id"], [j["id"] for j in hits], now)
         alerts += len(hits) if sent else 0
 
+    if alerts_on:
+        daily_checkin(cfg, matchers, default_hook)
+
     db.prune(iso(utcnow() - timedelta(days=cfg.get("keep_days", 14))))
     failed = {k: v for k, v in report.items() if isinstance(v, str)}
     summary = dict(at=now, seconds=round(time.time() - t0, 1), fetched=len(uniq), new=len(new),
@@ -154,6 +157,38 @@ def _poll(cfg, profile):
     log.info("poll: %s", {k: v for k, v in summary.items() if k != "sources_failed"} |
              {"failed": list(failed)})
     return summary
+
+
+def daily_checkin(cfg, matchers, default_hook):
+    """Once a day (first check after 09:00 IST) post a short 'still running' summary,
+    so a quiet Chat space means 'no matching jobs', not 'broken'."""
+    from datetime import timezone
+    ist = utcnow().astimezone(timezone(timedelta(hours=5, minutes=30)))
+    today = ist.date().isoformat()
+    if ist.hour < cfg.get("checkin_hour_ist", 9) or db.get_meta("checkin_day") == today:
+        return
+    since = iso(utcnow() - timedelta(hours=24))
+    with db.conn() as c:
+        new_24h = c.execute("SELECT COUNT(*) AS n FROM jobs WHERE first_seen >= ?", (since,)).fetchone()["n"]
+    recent = db.jobs_since(since)
+    lines = [f"*RemoteHunt daily check-in* · {ist.strftime('%d %b, %I:%M %p')} IST",
+             f"Running fine. {new_24h} new jobs checked in the last 24h."]
+    for p, m in matchers:
+        if not p["notify"]:
+            continue
+        hits = [j for j in recent if Matcher(dict(p["filters"], max_age_hours=24)).match(j)]
+        lines.append(f"• _{p['name']}_: {len(hits)} match{'es' if len(hits) != 1 else ''} in 24h")
+        for j in sorted(hits, key=lambda j: -(j["score"] or 0))[:3]:
+            lines.append(f"   – <{j['apply_url']}|{j['title']}> at {j['company'] or '?'} (score {j['score'] or 0})")
+    url = default_hook.strip()
+    if not url:
+        return
+    from .notify import send_gchat
+    try:
+        send_gchat(url, "\n".join(lines))
+        db.set_meta("checkin_day", today)
+    except Exception as e:
+        log.warning("daily check-in failed: %s", e)
 
 
 def loop(stop_event=None):
