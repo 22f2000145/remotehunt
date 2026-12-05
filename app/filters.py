@@ -29,7 +29,8 @@ from .textutil import age_hours, kw_regex
 DEFAULTS = dict(title_include=[], title_exclude=[], text_include=[], text_exclude=[],
                 locations=[], remote_only=True, max_age_hours=3, min_score=0, sources=[],
                 job_types=[], min_salary_usd=0, companies_exclude=[], office_locations=[],
-                remote_text_exclude=[], group_by="region", show_score=True, groups=[])
+                remote_text_exclude=[], group_by="region", show_score=True, groups=[],
+                color="", icon="")
 
 LIST_FIELDS = ["title_include", "title_exclude", "text_include", "text_exclude", "locations",
                "sources", "job_types", "companies_exclude", "office_locations",

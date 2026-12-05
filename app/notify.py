@@ -126,14 +126,19 @@ def build_tile(preset, jobs):
     else:
         groups = GROUPINGS.get(f.get("group_by") or "region", GROUPINGS["region"])
     show_score = f.get("show_score", True)
-    sections, placed = [], set()
+    color = f.get("color") or "#1a73e8"
+    n = len(jobs)
+    # Chat cards have no border styling: a bold coloured banner + coloured headings set each tile apart
+    sections, placed = [{"widgets": [{"textParagraph": {"text":
+        f'<font color="{color}"><b>▌ {_esc(preset["name"]).upper()}</b></font><br>'
+        f'<font color="{color}">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</font>'}}]}], set()
     for key, label, test in groups:
         grp = [j for j in jobs if j["id"] not in placed and test(j)]
         placed |= {j["id"] for j in grp}
         if not grp and key == "other" and f.get("group_by") == "custom":
             continue
         if not grp:
-            sections.append({"header": f"{label} · 0", "widgets": [
+            sections.append({"header": f'<font color="{color}"><b>{label} · 0</b></font>', "widgets": [
                 {"textParagraph": {"text": "<i>No new jobs this time.</i>"}}]})
             continue
         shown = grp[:PER_SECTION]
@@ -144,15 +149,14 @@ def build_tile(preset, jobs):
             widgets.append(_job_row(j, show_score))
         if len(grp) > len(shown):
             widgets.append({"textParagraph": {"text": f"<i>+{len(grp) - len(shown)} more not shown</i>"}})
-        sec = {"header": f"{label} · {len(grp)}", "widgets": widgets}
+        sec = {"header": f'<font color="{color}"><b>{label} · {len(grp)}</b></font>', "widgets": widgets}
         if len(shown) > SHOW_UNFOLDED:
             sec.update(collapsible=True, uncollapsibleWidgetsCount=SHOW_UNFOLDED * 2 - 1)
         sections.append(sec)
-    n = len(jobs)
     return {"cardId": f"tile-{preset.get('id', 0)}", "card": {
         "header": {"title": _esc(preset["name"]),
                    "subtitle": f"{n} new job{'s' if n != 1 else ''} · newest first",
-                   "imageUrl": JOB_ICON, "imageType": "CIRCLE"},
+                   "imageUrl": f.get("icon") or JOB_ICON, "imageType": "CIRCLE"},
         "sections": sections}}
 
 

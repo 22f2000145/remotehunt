@@ -82,6 +82,8 @@ presets:
         data scientist, machine learning, ml engineer, ml ops, mlops, ai engineer, nlp, llm,
         deep learning, computer vision, applied scientist]
       group_by: custom
+      color: "#1a73e8"
+      icon: https://www.gstatic.com/images/icons/material/system_gm/2x/insights_gm_blue_48dp.png
       groups:
         - label: "📊  Data Analyst"
           title_include: [data analyst, analyst, analytics, business intelligence, bi developer, power bi,
@@ -142,6 +144,8 @@ presets:
         intern, internship, graduate, junior, entry level, entry-level, trainee, associate engineer,
         fresher, apprentice, working student]
       group_by: region
+      color: "#188038"
+      icon: https://www.gstatic.com/images/icons/material/system_gm/2x/code_gm_blue_48dp.png
       title_exclude: [senior, sr, staff, principal, lead, director, head of, manager, vp,
         vice president, architect, chief,
         # professions you can't apply for, even as "AI trainer"
@@ -222,6 +226,8 @@ presets:
     min_score: 0
     show_score: false
     group_by: workmode
+    color: "#b06000"
+    icon: https://www.gstatic.com/images/icons/material/system_gm/2x/account_balance_gm_blue_48dp.png
     sources: []
     job_types: []
     min_salary_usd: 0
