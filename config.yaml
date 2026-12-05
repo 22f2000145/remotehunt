@@ -154,7 +154,9 @@ presets:
       software, developer, engineer, devops, data scientist, machine learning,
       # senior or not for commerce graduates
       leader, regional manager, area manager, country manager, lawyer, attorney, legal counsel,
-      legal specialist, legal expert, paralegal, physician, nurse, clinical]
+      legal specialist, legal expert, paralegal, physician, nurse, clinical,
+      receptionist, front desk, front office, print, mail, scan, housekeeping, security guard,
+      delivery, driver, warehouse, picker, packer]
     text_exclude: [security clearance, us citizen, must reside in the us, green card]
     # remote jobs: open to India (or worldwide / not stated); office jobs: located in India
     locations: [india, worldwide, unknown]
