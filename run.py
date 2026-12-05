@@ -22,6 +22,10 @@ def main():
     db.init(cfg.get("default_preset"))
     if cmd == "once":
         print(json.dumps(poll_once(cfg, profile), indent=2))
+    elif cmd == "resume":
+        from app.resume import render
+        out, pages, size = render(sys.argv[2] if len(sys.argv) > 2 else None)
+        print(f"{out}  ({pages} page{'s' if pages != 1 else ''}, {size}pt)")
     elif cmd == "test-chat":
         from app.notify import send_gchat
         url = os.environ.get("GCHAT_WEBHOOK_URL")

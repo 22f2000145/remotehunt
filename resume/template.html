@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ r.name }} – Resume</title>
+<meta name="author" content="{{ r.name }}">
+<style>
+  @font-face { font-family: "ResumeSans"; src: url("file:///mnt/c/Windows/Fonts/calibri.ttf"); }
+  @font-face { font-family: "ResumeSans"; font-weight: bold; src: url("file:///mnt/c/Windows/Fonts/calibrib.ttf"); }
+  @font-face { font-family: "ResumeSans"; font-style: italic; src: url("file:///mnt/c/Windows/Fonts/calibrii.ttf"); }
+  @font-face { font-family: "ResumeSans"; font-weight: bold; font-style: italic; src: url("file:///mnt/c/Windows/Fonts/calibriz.ttf"); }
+  @page { size: A4; margin: {{ margin }}mm {{ margin + 2 }}mm; }
+  * { margin: 0; padding: 0; }
+  body { font-family: "ResumeSans", Arial, "Liberation Sans", "DejaVu Sans", sans-serif;
+         font-size: {{ size }}pt; line-height: {{ lh }}; color: #000; }
+  a { color: #000; text-decoration: none; }
+  header { text-align: center; margin-bottom: 4pt; }
+  h1 { font-size: {{ size + 10 }}pt; font-weight: bold; letter-spacing: 0.5pt; color: #000; }
+  .headline { font-size: {{ size + 1 }}pt; margin-top: 1pt; }
+  .contact { margin-top: 1pt; }
+  .contact span + span::before { content: " | "; }
+  h2 { font-size: {{ size + 1.5 }}pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6pt;
+       color: #000; border-bottom: 0.8pt solid #000; padding-bottom: 0.5pt; margin: {{ gap + 1.5 }}pt 0 {{ gap * 0.6 }}pt; }
+  p.summary { text-align: left; }
+  .skills div { margin-bottom: 1pt; }
+  .item { margin-bottom: {{ gap }}pt; page-break-inside: avoid; }
+  .row { display: flex; justify-content: space-between; gap: 8pt; }
+  .row .left { flex: 1; }
+  .row .right { white-space: nowrap; text-align: right; }
+  .sub { font-style: italic; }
+  ul { margin: 0.5pt 0 0 4pt; list-style: none; }
+  li { margin-bottom: 0; padding-left: 9pt; text-indent: -9pt; }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ r.name|upper }}</h1>
+  <div class="headline">{{ r.headline }}</div>
+  {% for line in r.contact %}<div class="contact">{% for c in line %}<span>{% if c is mapping %}<a href="{{ c.url }}">{{ c.text }}</a>{% else %}{{ c }}{% endif %}</span>{% endfor %}</div>{% endfor %}
+</header>
+
+<h2>Summary</h2>
+<p class="summary">{{ r.summary|md }}</p>
+
+<h2>Technical Skills</h2>
+<div class="skills">
+  {% for s in r.skills %}<div><b>{{ s.label }}:</b> {{ s.list }}</div>{% endfor %}
+</div>
+
+<h2>Experience</h2>
+{% for e in r.experience %}
+<div class="item">
+  <div class="row"><div class="left"><b>{{ e.org }}</b></div><div class="right"><b>{{ e.dates }}</b></div></div>
+  <div class="row"><div class="left sub">{{ e.role }}</div><div class="right sub">{{ e.where }}</div></div>
+  <ul>{% for b in e.bullets %}<li>•&nbsp; {{ b|md }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+
+<h2>Projects</h2>
+{% for p in r.projects %}
+<div class="item">
+  <div class="row"><div class="left"><b>{{ p.name }}</b> | <i>{{ p.tech }}</i></div>{% if p.url %}<div class="right"><a href="{{ p.url }}">GitHub</a></div>{% endif %}</div>
+  <ul>{% for b in p.bullets %}<li>•&nbsp; {{ b|md }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+
+<h2>Education</h2>
+{% for ed in r.education %}
+<div class="item">
+  <div class="row"><div class="left"><b>{{ ed.school }}</b></div><div class="right"><b>{{ ed.dates }}</b></div></div>
+  <div class="sub">{{ ed.degree }}</div>
+</div>
+{% endfor %}
+
+<h2>Certifications</h2>
+{% for c in r.certifications %}
+<div class="row"><div class="left"><b>{{ c.name }}</b></div>{% if c.url %}<div class="right"><a href="{{ c.url }}">View credential</a></div>{% endif %}</div>
+{% endfor %}
+</body>
+</html>

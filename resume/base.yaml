@@ -1,0 +1,109 @@
+# Master resume. Every fact here comes from Atul_Pandey_Resume_Dec2026_v2.pdf.
+# Tailored versions (step 2) may reorder, trim and reword this, never add to it.
+
+name: Atul Pandey
+headline: Data Analyst | Python · SQL · ETL Pipelines · Machine Learning
+contact:
+  # each inner list is one line of the header
+  - - Harla, India 815314
+    - +91 6287766540
+    - text: atul1226@hotmail.com
+      url: mailto:atul1226@hotmail.com
+  - - text: linkedin.com/in/atul-pandey-18b718353
+      url: https://www.linkedin.com/in/atul-pandey-18b718353/
+    - text: github.com/22f2000145
+      url: https://github.com/22f2000145
+    - text: atul1226.in
+      url: https://atul1226.in/
+
+summary: >
+  Data Science student at IIT Madras (B.S. Data Science and Applications) with 4 remote
+  analytics internships and ongoing freelance work. Builds Python ETL pipelines, cleans and
+  validates multi-source data, and develops predictive models (0.835 Macro F1 on a ~198K-row
+  dataset). Automated workflows that cut manual processing effort by 40%. Seeking
+  Data Analyst / Data Science roles.
+
+skills:
+  - label: Data & Analytics
+    list: Python (pandas, NumPy), SQL, Excel, EDA, Data Cleaning & Validation, ETL Pipelines, Web Scraping, Dashboards
+  - label: ML & AI
+    list: scikit-learn, LightGBM, Feature Engineering, NLP (TF-IDF), Classification, Forecasting, LLM APIs (Gemini, Groq)
+  - label: Backend & Web
+    list: Flask, Flask-RESTful, REST APIs, SQLAlchemy, Celery, Redis, Vue.js, TypeScript, JavaScript, HTML/CSS, Bootstrap
+  - label: Tools
+    list: Power BI, Reporting, Git, GitHub Actions (CI), Playwright, Vercel, Jupyter, Kaggle, AWS
+
+experience:
+  - org: Independent Projects & Freelancing
+    role: Freelance Data Analyst & Developer
+    dates: Aug 2026 – Present
+    where: Remote
+    bullets:
+      - "**Power BI dashboards:** delivered 3 Power BI dashboards that track clients' business metrics."
+      - "**VoiceShop** (TypeScript, Node.js, PostgreSQL, Playwright; [GitHub](https://github.com/22f2000145/voiceshop)): voice-first billing, khata and stock app for kirana shops. Turns spoken Hindi into bills, sends WhatsApp receipts and reminders, and reads bill photos with LLMs. **389 automated tests** with CI."
+      - "**Photo Se Dukaan** (Gemini Vision, Vercel; [live](https://photo-se-dukaan.vercel.app/)): Hindi web app that turns a product photo into a ready-to-send WhatsApp catalogue entry. Serverless API with AI-provider fallback."
+  - org: Vanel Tech India Pvt. Ltd.
+    role: Data Scraping & ETL Intern
+    dates: Jan 2026 – Jul 2026
+    where: Remote
+    bullets:
+      - Built and automated Python ETL pipelines that scrape, transform and validate data from multiple external sources.
+      - "Automated data collection and integration workflows, **reducing manual processing effort by 40%**."
+      - Prepared analytical reports for stakeholders under strict data confidentiality standards.
+  - org: EAT English
+    role: Data Analyst (Education Analytics)
+    dates: Jul 2025 – Nov 2025
+    where: Remote
+    bullets:
+      - Tracked student engagement and response-accuracy metrics to design personalised learning paths and close outcome gaps.
+      - Analysed voice-interaction data to identify improvements in instructional delivery quality.
+  - org: CollegeDunia
+    role: Data Analytics Intern
+    dates: Apr 2025 – Jun 2025
+    where: Remote
+    bullets:
+      - Built predictive models to forecast trends and flag process-improvement opportunities.
+      - Analysed operational data to find efficiency gaps and supported resource-allocation decisions with data.
+  - org: Al Shajarah
+    role: Data Analyst
+    dates: Dec 2024 – Feb 2025
+    where: Remote (Kuwait)
+    bullets:
+      - Analysed structured and unstructured data across departments; prepared cross-functional reports for operational decisions.
+
+projects:
+  - name: Comment Category Prediction
+    tech: Python, LightGBM, scikit-learn, pandas
+    url: https://github.com/22f2000145/Comment-Category-Prediction-using-ML
+    bullets:
+      - "Built an end-to-end multi-class classification pipeline on ~198K rows of text and numerical data; engineered temporal and word/char TF-IDF features; reached **0.835 Macro F1** with LightGBM (vs. 0.82 Logistic Regression, 0.79 SGD)."
+      - Found severe class imbalance (~55% vs 4%) and ~73% missing demographic data via EDA; dropped unreliable columns; vote counts were the strongest predictors.
+  - name: Operational Efficiency Optimization
+    tech: Python, MS Excel
+    url: https://github.com/22f2000145/Capstone_project
+    bullets:
+      - Analysed sales and inventory data to diagnose profit stagnation; presented inventory-utilisation strategies to stakeholders.
+  - name: Trekking Management System
+    tech: Flask, Vue.js, Celery, Redis, SQLAlchemy
+    url: https://github.com/22f2000145/Trekking-Management-System-V2
+    bullets:
+      - "Role-based app (Trekker, Guide, Admin): Flask-RESTful API + Vue.js, Redis caching with auto-invalidation, Celery jobs for CSV exports and alerts."
+  - name: Hospital Management System
+    tech: Flask, SQLAlchemy, Bootstrap
+    url: https://github.com/22f2000145/hospital-management-system-v1
+    bullets:
+      - Role-based system (Admin, Doctor, Patient) with time-slot conflict checks that prevent double-booked appointments.
+
+education:
+  - school: Indian Institute of Technology (IIT) Madras
+    degree: B.S. in Data Science and Applications
+    dates: 2022 – 2027 (expected)
+  - school: Binod Bihari Mahto Koylanchal University, Dhanbad
+    degree: B.Sc. in Chemistry
+    dates: 2021 – 2024
+
+certifications:
+  - name: AWS Cloud Foundations
+    url: https://www.credly.com/badges/824bdc60-95c6-4651-aed0-4f8aff80717f/public_url
+  - name: "AWS Academy Graduate: Data Engineering"
+    url: https://www.credly.com/badges/a624f2ad-42f1-4947-8cb6-d0c533eda4f1/public_url
